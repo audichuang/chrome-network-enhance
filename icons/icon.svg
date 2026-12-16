@@ -1,0 +1,27 @@
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="14" y1="8" x2="114" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1b2434"/>
+      <stop offset="100%" stop-color="#0b0f17"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(64 16) rotate(90) scale(70 86)">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="card" x1="26" y1="36" x2="96" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="stroke" x1="24" y1="38" x2="96" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bg)"/>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#glow)"/>
+  <rect x="5" y="5" width="118" height="118" rx="27" stroke="#ffffff" stroke-opacity="0.14" stroke-width="2"/>
+  <rect x="38" y="22" width="66" height="66" rx="14" fill="#162133" stroke="#38bdf8" stroke-opacity="0.48" stroke-width="4.5"/>
+  <rect x="24" y="38" width="68" height="68" rx="15" fill="url(#card)" stroke="url(#stroke)" stroke-width="5.5"/>
+  <path d="M40 59L54 71L40 83" stroke="#38bdf8" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M60 83H77" stroke="#34d399" stroke-width="7.5" stroke-linecap="round"/>
+</svg>

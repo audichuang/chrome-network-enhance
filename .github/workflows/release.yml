@@ -48,8 +48,8 @@ jobs:
         id: pkg
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"
-          CHROME_ZIP="network-enhance-chrome-${TAG}.zip"
-          FIREFOX_XPI="network-enhance-firefox-zen-${TAG}.xpi"
+          CHROME_ZIP="reqbox-chrome-${TAG}.zip"
+          FIREFOX_XPI="reqbox-firefox-zen-${TAG}.xpi"
 
           (cd dist && zip -r "../${CHROME_ZIP}" .)
           (cd dist-firefox && zip -r "../${FIREFOX_XPI}" .)
@@ -62,7 +62,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.pkg.outputs.tag }}
-          name: Network Enhance ${{ steps.pkg.outputs.tag }}
+          name: ReqBox ${{ steps.pkg.outputs.tag }}
           generate_release_notes: true
           body: |
             ## 下載與安裝
@@ -71,13 +71,13 @@ jobs:
             1. 下載 `${{ steps.pkg.outputs.chrome_zip }}` 並解壓縮。
             2. 開啟 `chrome://extensions/` → 開啟右上角「開發人員模式」。
             3. 點擊「載入未封裝項目」，選擇解壓後的資料夾。
-            4. 開啟開發者工具 (F12)，切到 **Network Enhance** 分頁。
+            4. 開啟開發者工具 (F12)，切到 **ReqBox** 分頁。
 
             ### Zen Browser / Firefox（Gecko）
             - **暫用載入（免簽章，重開瀏覽器後會移除）**：
               1. 下載 `${{ steps.pkg.outputs.firefox_xpi }}`。
               2. 開啟 `about:debugging` → 點選左側「此 Firefox」→「載入暫用附加元件」，選擇下載的 `.xpi` 檔。
-              3. 開啟開發者工具 (F12)，切到 **Network Enhance** 分頁（若尚未捕捉到請求，先切過一次原生「網路」分頁即可）。
+              3. 開啟開發者工具 (F12)，切到 **ReqBox** 分頁（若尚未捕捉到請求，先切過一次原生「網路」分頁即可）。
             - **永久安裝**：將 `.xpi` 上傳至 [Mozilla Developer Hub (AMO)](https://addons.mozilla.org/developers/) 走免費 Self-distribution 自動簽章後，拖進 Zen / Firefox 即可永久使用。
           files: |
             ${{ steps.pkg.outputs.chrome_zip }}

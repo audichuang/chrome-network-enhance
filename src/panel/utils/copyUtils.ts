@@ -48,7 +48,7 @@ export function generateAllCurls(requests: NetworkRequest[]): string {
 export function generatePostmanCollection(requests: NetworkRequest[]): string {
   const collection = {
     info: {
-      name: 'Exported from Network Enhance',
+      name: 'Exported from ReqBox',
       schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
     },
     item: requests.map((req) => {
@@ -175,7 +175,7 @@ export function generateMockoonEnvironment(requests: NetworkRequest[]): string {
 
   const environment = {
     uuid: crypto.randomUUID(),
-    name: 'Exported from Network Enhance',
+    name: 'Exported from ReqBox',
     endpointPrefix: '',
     port: 3000,
     hostname: '0.0.0.0',

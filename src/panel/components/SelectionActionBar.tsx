@@ -112,7 +112,7 @@ export default function SelectionActionBar({
   const exportItems = [
     {
       label: 'Postman Collection v2.1',
-      filename: 'network-enhance-postman.json',
+      filename: 'reqbox-postman.json',
       mime: 'application/json;charset=utf-8',
       requiresBody: false,
       build: generatePostmanCollection,
@@ -120,7 +120,7 @@ export default function SelectionActionBar({
     },
     {
       label: 'Mockoon Environment',
-      filename: 'network-enhance-mockoon.json',
+      filename: 'reqbox-mockoon.json',
       mime: 'application/json;charset=utf-8',
       requiresBody: true,
       build: generateMockoonEnvironment,
@@ -128,7 +128,7 @@ export default function SelectionActionBar({
     },
     {
       label: 'API Mock JSON',
-      filename: 'network-enhance-api-mock.json',
+      filename: 'reqbox-api-mock.json',
       mime: 'application/json;charset=utf-8',
       requiresBody: true,
       build: generateApiMockExport,
@@ -136,7 +136,7 @@ export default function SelectionActionBar({
     },
     {
       label: 'cURL Shell Script (.sh)',
-      filename: 'network-enhance-curls.sh',
+      filename: 'reqbox-curls.sh',
       mime: 'text/x-shellscript;charset=utf-8',
       requiresBody: false,
       build: generateAllCurls,
@@ -144,7 +144,7 @@ export default function SelectionActionBar({
     },
     {
       label: 'Markdown Bundle (.md)',
-      filename: 'network-enhance-bundle.md',
+      filename: 'reqbox-bundle.md',
       mime: 'text/markdown;charset=utf-8',
       requiresBody: true,
       build: generateMarkdownTable,

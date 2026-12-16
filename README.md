@@ -1,8 +1,12 @@
-# Network Enhance
+<p align="left">
+  <img src="icons/icon.svg" width="64" height="64" alt="ReqBox" />
+</p>
 
-A modern DevTools extension for **Chrome, Firefox, and Zen Browser** that makes inspecting and copying network requests effortless — single or batch.
+# ReqBox
 
-## Highlights (v2.2)
+A modern DevTools extension for **Chrome, Firefox, and Zen Browser** that makes inspecting, batch-copying (`cURL + Response`), and exporting network requests effortless.
+
+## Highlights (v2.3)
 
 - **Responsive Narrow & Wide Split Layout** — Automatically switches between side-by-side (`>= 760px`) and top/bottom (`< 760px`, great for Dock-to-Right DevTools), plus manual layout toggle and one-click detail maximize
 - **Batch Selection Action Bar & Preview** — Select multiple requests to copy **cURL + Response**, **All cURLs**, or **All Responses** in one click, inspect output in the **Batch Copy Preview** modal, or **Export / Download** Postman v2.1, Mockoon, API Mock JSON, `.sh`, and `.md`
@@ -18,17 +22,17 @@ Download the pre-built packages directly from the [Releases](../../releases) pag
 
 ### Chrome / Edge / Arc (Chromium)
 
-1. Download `network-enhance-chrome-vX.Y.Z.zip` and extract it.
+1. Download `reqbox-chrome-vX.Y.Z.zip` and extract it.
 2. Open `chrome://extensions/` and enable **Developer mode**.
 3. Click **Load unpacked** and select the extracted folder.
-4. Open DevTools (`F12`) and switch to the **Network Enhance** tab.
+4. Open DevTools (`F12`) and switch to the **ReqBox** tab.
 
 ### Zen Browser / Firefox (Gecko)
 
 - **Temporary install (no signing required; removed on browser restart)**:
-  1. Download `network-enhance-firefox-zen-vX.Y.Z.xpi`.
+  1. Download `reqbox-firefox-zen-vX.Y.Z.xpi`.
   2. Open `about:debugging` → click **This Firefox** → **Load Temporary Add-on…** and select the `.xpi` file.
-  3. Open DevTools (`F12`) and switch to the **Network Enhance** tab. *(If requests don't appear immediately, open the built-in Network tab once to activate capture.)*
+  3. Open DevTools (`F12`) and switch to the **ReqBox** tab. *(If requests don't appear immediately, open the built-in Network tab once to activate capture.)*
 - **Permanent install**:
   Zen Browser inherits Firefox's signature enforcement. Submit the `.xpi` to [Mozilla Developer Hub (AMO)](https://addons.mozilla.org/developers/) using free **Self-distribution** (unlisted) to receive a signed `.xpi`, then drag it into Zen / Firefox.
 

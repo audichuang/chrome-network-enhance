@@ -185,7 +185,7 @@ export default function ContextMenu({
                   e.stopPropagation()
                   void handleDownload(
                     generatePostmanCollection,
-                    'network-enhance-postman.json',
+                    'reqbox-postman.json',
                     'application/json;charset=utf-8'
                   )
                 }}
@@ -212,7 +212,7 @@ export default function ContextMenu({
                   e.stopPropagation()
                   void handleDownload(
                     generateMockoonEnvironment,
-                    'network-enhance-mockoon.json',
+                    'reqbox-mockoon.json',
                     'application/json;charset=utf-8',
                     true
                   )
