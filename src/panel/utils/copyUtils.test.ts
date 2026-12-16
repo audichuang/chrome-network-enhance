@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { generateCurl } from './copyUtils'
+import {
+  generateCurl,
+  generatePostmanCollection,
+  generateMockoonEnvironment,
+  generateApiMockExport,
+  generateMarkdownTable,
+} from './copyUtils'
 import { NetworkRequest } from '../../types'
 
 function makeRequest(overrides: Partial<NetworkRequest> = {}): NetworkRequest {
@@ -68,5 +74,78 @@ describe('generateCurl', () => {
     const curl = generateCurl(makeRequest({ method: 'DELETE', url: 'https://x.com/a' }))
     expect(curl).toContain("curl 'https://x.com/a'")
     expect(curl).toContain('-X DELETE')
+  })
+})
+
+describe('generatePostmanCollection', () => {
+  it('正確解析 query 並過濾 host 與 content-length header', () => {
+    const req = makeRequest({
+      url: 'https://api.example.com/v1/items?page=2',
+      method: 'POST',
+      requestHeaders: [
+        { name: 'Host', value: 'api.example.com' },
+        { name: 'Content-Length', value: '12' },
+        { name: 'Accept', value: 'application/json' },
+      ],
+      requestBody: '{"k":"v"}',
+    })
+    const parsed = JSON.parse(generatePostmanCollection([req]))
+    expect(parsed.item).toHaveLength(1)
+    expect(parsed.item[0].request.url.query).toEqual([{ key: 'page', value: '2' }])
+    expect(parsed.item[0].request.header).toEqual([{ key: 'Accept', value: 'application/json' }])
+    expect(parsed.item[0].request.body.raw).toBe('{"k":"v"}')
+  })
+
+  it('非標準 URL 不拋錯並退回安全結構', () => {
+    const parsed = JSON.parse(generatePostmanCollection([makeRequest({ url: 'not a url' })]))
+    expect(parsed.item[0].request.url.host).toEqual(['unknown'])
+  })
+})
+
+describe('generateMockoonEnvironment', () => {
+  it('合併相同 method + endpoint 的多個回應並過濾編碼 header', () => {
+    const reqs = [
+      makeRequest({
+        id: 'req-1',
+        url: 'https://api.example.com/v1/users',
+        status: 200,
+        responseBody: '{"ok":true}',
+        responseHeaders: [
+          { name: 'Content-Encoding', value: 'gzip' },
+          { name: 'X-Custom', value: '1' },
+        ],
+      }),
+      makeRequest({
+        id: 'req-2',
+        url: 'https://api.example.com/v1/users?page=2',
+        status: 404,
+        statusText: 'Not Found',
+        responseBody: '{"error":"missing"}',
+      }),
+    ]
+    const env = JSON.parse(generateMockoonEnvironment(reqs))
+    expect(env.routes).toHaveLength(1)
+    expect(env.routes[0].endpoint).toBe('v1/users')
+    expect(env.routes[0].responses).toHaveLength(2)
+    expect(env.routes[0].responses[0].headers).toEqual([{ key: 'X-Custom', value: '1' }])
+  })
+})
+
+describe('generateApiMockExport & generateMarkdownTable', () => {
+  it('API Mock 匯出自動解析 JSON 並保留非 JSON 原字串', () => {
+    const items = JSON.parse(
+      generateApiMockExport([
+        makeRequest({ requestBody: '{"a":1}', responseBody: 'plain-text' }),
+      ])
+    )
+    expect(items[0].requestBody).toEqual({ a: 1 })
+    expect(items[0].responseBody).toBe('plain-text')
+  })
+
+  it('Markdown 匯出包含 cURL 與格式化 Response', () => {
+    const md = generateMarkdownTable([makeRequest({ responseBody: '{"ok":1}' })])
+    expect(md).toContain('### cURL')
+    expect(md).toContain('### Response')
+    expect(md).toContain('"ok": 1')
   })
 })

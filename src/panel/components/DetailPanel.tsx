@@ -147,7 +147,7 @@ function PreviewTab({ request }: { request: NetworkRequest }) {
   }
   return (
     <div className="p-3 text-xs font-mono">
-      <JsonTree data={parsed.data} level={0} />
+      <JsonTree key={request.id} data={parsed.data} level={0} />
     </div>
   )
 }

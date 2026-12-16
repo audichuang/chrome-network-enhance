@@ -1,5 +1,11 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { NetworkRequest, Header } from '../../types'
+import { NetworkRequest } from '../../types'
+import {
+  DevToolsNetworkRequest,
+  inferResourceType,
+  readResponseContent,
+  resolveDevToolsApi,
+} from '../utils/devtoolsApi'
 
 let requestIdCounter = 0
 
@@ -8,8 +14,9 @@ export function useNetworkRequests() {
   const [isRecording, setIsRecording] = useState(true)
   const isRecordingRef = useRef(isRecording)
 
-  // 用於暫存原生的 chrome.devtools.network.Request 引用，以便後續點擊時懶載入 response body
-  const requestRefs = useRef<Map<string, chrome.devtools.network.Request>>(new Map())
+  // 用於暫存原生的 DevTools Network Request 引用，以便後續點擊時懶載入 response body
+  const requestRefs = useRef<Map<string, DevToolsNetworkRequest>>(new Map())
+  const isPromiseBasedRef = useRef(false)
 
   // 用於批次更新請求，避免頻繁渲染造成卡頓
   const pendingRequestsRef = useRef<NetworkRequest[]>([])
@@ -37,56 +44,40 @@ export function useNetworkRequests() {
   }
 
   useEffect(() => {
-    if (typeof chrome === 'undefined' || !chrome.devtools?.network) {
-      console.warn('Chrome DevTools API not available')
+    const api = resolveDevToolsApi()
+    if (!api?.devtools.network) {
+      console.warn('DevTools Network API not available')
       return
     }
+    isPromiseBasedRef.current = api.isPromiseBased
 
-    const handleRequestFinished = (request: chrome.devtools.network.Request) => {
+    const handleRequestFinished = (request: DevToolsNetworkRequest) => {
       if (!isRecordingRef.current) return
 
       const id = `req-${++requestIdCounter}`
-      const harEntry = request as unknown as {
-        request: {
-          url: string
-          method: string
-          headers: Header[]
-          postData?: { text?: string }
-        }
-        response: {
-          status: number
-          statusText: string
-          headers: Header[]
-          content: { size: number; mimeType: string }
-        }
-        time: number
-        startedDateTime: string
-        serverIPAddress?: string
-        _resourceType?: string
-      }
+      const mimeType = request.response?.content?.mimeType || ''
+      const url = request.request?.url || ''
+      const rawSize = request.response?.content?.size ?? 0
 
-      const mimeType = harEntry.response.content.mimeType || ''
-      const url = harEntry.request.url
-
-      // 取得資源類型
-      const resourceType = harEntry._resourceType || 'other'
+      // 取得資源類型（Chrome 用 _resourceType，Firefox / Zen 由 Header / MIME / 副檔名推斷）
+      const resourceType = inferResourceType(request)
 
       const networkRequest: NetworkRequest = {
         id,
         url,
-        method: harEntry.request.method,
-        status: harEntry.response.status,
-        statusText: harEntry.response.statusText,
-        time: harEntry.time || 0,
-        size: harEntry.response.content.size || 0,
+        method: request.request?.method || 'GET',
+        status: request.response?.status ?? 0,
+        statusText: request.response?.statusText || '',
+        time: Math.max(0, request.time || 0),
+        size: rawSize > 0 ? rawSize : 0,
         mimeType,
         resourceType,
-        requestHeaders: harEntry.request.headers || [],
-        responseHeaders: harEntry.response.headers || [],
-        requestBody: harEntry.request.postData?.text || null,
+        requestHeaders: request.request?.headers || [],
+        responseHeaders: request.response?.headers || [],
+        requestBody: request.request?.postData?.text || null,
         responseBody: null, // 初始化為 null，點選時才懶載入
-        startedDateTime: harEntry.startedDateTime,
-        serverIPAddress: harEntry.serverIPAddress,
+        startedDateTime: request.startedDateTime || '',
+        serverIPAddress: request.serverIPAddress,
       }
 
       // 保存原生 Request 引用
@@ -107,15 +98,16 @@ export function useNetworkRequests() {
       }
     }
 
-    chrome.devtools.network.onRequestFinished.addListener(handleRequestFinished)
+    const networkEvent = api.devtools.network.onRequestFinished
+    networkEvent.addListener(handleRequestFinished)
 
     return () => {
-      chrome.devtools.network.onRequestFinished.removeListener(handleRequestFinished)
+      networkEvent.removeListener(handleRequestFinished)
       clearUpdateTimer()
     }
   }, [])
 
-  // 懶載入 Response Body
+  // 懶載入 Response Body（同時相容 Chrome callback 與 Firefox/Zen Promise）
   const fetchResponseBody = useCallback((id: string): Promise<string | null> => {
     // 1. 先確認是否已經載入過
     const target = requestsRef.current.find((r) => r.id === id)
@@ -136,24 +128,21 @@ export function useNetworkRequests() {
     }
 
     // 4. 建立新的 Promise 進行非同步獲取並儲存
-    const promise = new Promise<string | null>((resolve) => {
-      nativeRequest.getContent((content) => {
-        inflightBodyRequestsRef.current.delete(id)
-        // content == null 代表 getContent 失敗（Chrome DevTools API 無顯式錯誤訊號）。
-        // 保留 responseBody = null 以允許之後重試，不要寫入 '' 毒化快取（否則會靜默產出空 mock）。
-        // 注意：204/304/HEAD 等合法空 body 的 content 為 ''，仍走下方正常路徑寫入。
-        if (content == null) {
-          console.warn(`getContent failed for ${id}; response body left unloaded for retry.`)
-          resolve(null)
-          return
-        }
-        setRequests((currentRequests) =>
-          currentRequests.map((r) =>
-            r.id === id ? { ...r, responseBody: content } : r
-          )
+    const promise = readResponseContent(nativeRequest, isPromiseBasedRef.current).then((content) => {
+      inflightBodyRequestsRef.current.delete(id)
+      // content == null 代表 getContent 失敗。
+      // 保留 responseBody = null 以允許之後重試，不要寫入 '' 毒化快取（否則會靜默產出空 mock）。
+      // 注意：204/304/HEAD 等合法空 body 的 content 為 ''，仍走下方正常路徑寫入。
+      if (content == null) {
+        console.warn(`getContent failed for ${id}; response body left unloaded for retry.`)
+        return null
+      }
+      setRequests((currentRequests) =>
+        currentRequests.map((r) =>
+          r.id === id ? { ...r, responseBody: content } : r
         )
-        resolve(content)
-      })
+      )
+      return content
     })
 
     inflightBodyRequestsRef.current.set(id, promise)

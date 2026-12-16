@@ -237,17 +237,6 @@ function getUrlPath(url: string): string {
   }
 }
 
-function truncateUrl(url: string, maxLength: number): string {
-  if (url.length <= maxLength) return url
-  return url.substring(0, maxLength - 3) + '...'
-}
-
-function truncateResponse(response: string, maxLength: number): string {
-  const cleaned = response.replace(/\n/g, ' ').replace(/\|/g, '\\|')
-  if (cleaned.length <= maxLength) return cleaned
-  return cleaned.substring(0, maxLength - 3) + '...'
-}
-
 function tryParseJson(str: string | null): unknown {
   if (!str) return null
   try {

@@ -35,7 +35,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: pnpm
 
       # --frozen-lockfile：lockfile 與 package.json 不一致就失敗，
@@ -44,17 +44,23 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Type check
-        run: pnpm run typecheck
+        run: |
+          pnpm run typecheck
+          pnpm exec tsc -p tsconfig.node.json --noEmit
 
       - name: Run tests
         run: pnpm test
 
-      - name: Build
-        run: pnpm exec vite build
+      - name: Build (Chrome + Firefox/Zen)
+        run: pnpm build
 
-      # 驗證建置產物確實存在，避免 build 靜默產出空目錄。
+      # 驗證雙瀏覽器建置產物皆存在，避免 build 靜默產出空目錄。
       - name: Verify build artifacts
         run: |
           test -f dist/manifest.json || { echo "::error::dist/manifest.json missing"; exit 1; }
           test -f dist/assets/panel.js || { echo "::error::dist/assets/panel.js missing"; exit 1; }
-          echo "Build artifacts verified."
+          test -f dist/assets/devtools.js || { echo "::error::dist/assets/devtools.js missing"; exit 1; }
+          test -f dist-firefox/manifest.json || { echo "::error::dist-firefox/manifest.json missing"; exit 1; }
+          test -f dist-firefox/assets/panel.js || { echo "::error::dist-firefox/assets/panel.js missing"; exit 1; }
+          grep -q "browser_specific_settings" dist-firefox/manifest.json || { echo "::error::Firefox gecko settings missing"; exit 1; }
+          echo "Chrome and Firefox/Zen build artifacts verified."

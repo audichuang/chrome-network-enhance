@@ -2,6 +2,7 @@ import { useRef, useEffect } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { NetworkRequest } from '../../types'
 import { formatBytes, formatTime, getStatusColor, getMethodColor, extractName } from '../utils/formatters'
+import { isGeckoBrowser } from '../utils/devtoolsApi'
 import HighlightText from './HighlightText'
 
 interface RequestTableProps {
@@ -32,7 +33,8 @@ export default function RequestTable({
   onContextMenu,
 }: RequestTableProps) {
   const parentRef = useRef<HTMLDivElement>(null)
-  const allSelected = requests.length > 0 && selectedIds.size === requests.length
+  const allSelected = requests.length > 0 && requests.every((r) => selectedIds.has(r.id))
+  const isGecko = isGeckoBrowser()
 
   const virtualizer = useVirtualizer({
     count: requests.length,
@@ -149,8 +151,13 @@ export default function RequestTable({
           })}
         </div>
         {requests.length === 0 && (
-          <div className="flex items-center justify-center h-32 text-gray-400 text-xs">
-            No requests captured. Navigate or trigger API calls to see network activity.
+          <div className="flex flex-col items-center justify-center gap-1.5 h-32 px-4 text-center text-gray-400 text-xs">
+            <div>No requests captured. Navigate or trigger API calls to see network activity.</div>
+            {isGecko && (
+              <div className="text-gray-500">
+                Firefox / Zen tip: open the built-in Network tab once if capture hasn&apos;t started yet.
+              </div>
+            )}
           </div>
         )}
       </div>

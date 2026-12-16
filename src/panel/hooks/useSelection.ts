@@ -44,7 +44,7 @@ export function useSelection() {
 
   const selectAll = useCallback((ids: string[]) => {
     setSelectedIds((prev) => {
-      if (prev.size === ids.length) {
+      if (ids.length > 0 && ids.every((id) => prev.has(id))) {
         return new Set()
       }
       return new Set(ids)

@@ -2,16 +2,20 @@ name: Release
 
 on:
   push:
-    branches:
-      - main
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag name (e.g. v1.1.0)'
+        required: true
+        type: string
 
 permissions:
   contents: write
 
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
 
     steps:
@@ -25,32 +29,58 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build
+      - name: Type check & Tests
+        run: |
+          pnpm run typecheck
+          pnpm exec tsc -p tsconfig.node.json --noEmit
+          pnpm test
+
+      - name: Build (Chrome + Firefox/Zen)
         run: pnpm build
 
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: network-enhance-extension
-          path: dist/
-          retention-days: 30
-
-      - name: Packaging extension
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Package extensions
+        id: pkg
         run: |
-          cd dist
-          zip -r ../chrome-network-enhance.zip .
+          TAG="${{ inputs.tag || github.ref_name }}"
+          CHROME_ZIP="network-enhance-chrome-${TAG}.zip"
+          FIREFOX_XPI="network-enhance-firefox-zen-${TAG}.xpi"
+
+          (cd dist && zip -r "../${CHROME_ZIP}" .)
+          (cd dist-firefox && zip -r "../${FIREFOX_XPI}" .)
+
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "chrome_zip=${CHROME_ZIP}" >> "$GITHUB_OUTPUT"
+          echo "firefox_xpi=${FIREFOX_XPI}" >> "$GITHUB_OUTPUT"
 
       - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: chrome-network-enhance.zip
+          tag_name: ${{ steps.pkg.outputs.tag }}
+          name: Network Enhance ${{ steps.pkg.outputs.tag }}
+          generate_release_notes: true
+          body: |
+            ## 下載與安裝
+
+            ### Chrome / Edge / Arc（Chromium）
+            1. 下載 `${{ steps.pkg.outputs.chrome_zip }}` 並解壓縮。
+            2. 開啟 `chrome://extensions/` → 開啟右上角「開發人員模式」。
+            3. 點擊「載入未封裝項目」，選擇解壓後的資料夾。
+            4. 開啟開發者工具 (F12)，切到 **Network Enhance** 分頁。
+
+            ### Zen Browser / Firefox（Gecko）
+            - **暫用載入（免簽章，重開瀏覽器後會移除）**：
+              1. 下載 `${{ steps.pkg.outputs.firefox_xpi }}`。
+              2. 開啟 `about:debugging` → 點選左側「此 Firefox」→「載入暫用附加元件」，選擇下載的 `.xpi` 檔。
+              3. 開啟開發者工具 (F12)，切到 **Network Enhance** 分頁（若尚未捕捉到請求，先切過一次原生「網路」分頁即可）。
+            - **永久安裝**：將 `.xpi` 上傳至 [Mozilla Developer Hub (AMO)](https://addons.mozilla.org/developers/) 走免費 Self-distribution 自動簽章後，拖進 Zen / Firefox 即可永久使用。
+          files: |
+            ${{ steps.pkg.outputs.chrome_zip }}
+            ${{ steps.pkg.outputs.firefox_xpi }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

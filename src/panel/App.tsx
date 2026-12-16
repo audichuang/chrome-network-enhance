@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useEffect } from 'react'
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
 import { NetworkRequest, FilterState } from '../types'
 import { useNetworkRequests } from './hooks/useNetworkRequests'
 import { useSelection } from './hooks/useSelection'
@@ -22,6 +22,15 @@ function App() {
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [detailRequestId, setDetailRequestId] = useState<string | null>(null)
+  const toastTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        clearTimeout(toastTimerRef.current)
+      }
+    }
+  }, [])
 
   const filteredRequests = useMemo(() => requests.filter((req) => {
     if (filter.search && !req.url.toLowerCase().includes(filter.search.toLowerCase())) {
@@ -88,7 +97,13 @@ function App() {
 
   const showToast = useCallback((message: string, type: 'success' | 'error' = 'success') => {
     setToast({ message, type })
-    setTimeout(() => setToast(null), 2000)
+    if (toastTimerRef.current !== null) {
+      clearTimeout(toastTimerRef.current)
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null)
+      toastTimerRef.current = null
+    }, 2000)
   }, [])
 
   const handleCloseDetail = useCallback(() => {

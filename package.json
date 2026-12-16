@@ -1,33 +1,34 @@
 {
   "name": "chrome-network-enhance",
-  "version": "1.0.0",
-  "description": "Chrome DevTools extension for enhanced network request inspection",
+  "version": "1.1.0",
+  "description": "DevTools extension for enhanced network request inspection in Chrome, Firefox, and Zen Browser",
   "type": "module",
-  "packageManager": "pnpm@11.5.2",
+  "packageManager": "pnpm@12.29.0",
   "scripts": {
     "dev": "vite build --watch",
-    "build": "tsc && vite build",
+    "build": "tsc && vite build && vite build --mode firefox",
+    "build:chrome": "tsc && vite build",
+    "build:firefox": "tsc && vite build --mode firefox",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@tanstack/react-virtual": "^3.13.23",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "@tanstack/react-virtual": "^3.15.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@types/chrome": "^0.0.260",
-    "@types/node": "^25.2.1",
-    "@types/react": "^18.2.48",
-    "@types/react-dom": "^18.2.18",
-    "@vitejs/plugin-react": "^4.2.1",
-    "autoprefixer": "^10.4.17",
-    "postcss": "^8.4.33",
-    "tailwindcss": "^3.4.1",
-    "typescript": "^5.3.3",
-    "vite": "^5.0.12",
-    "vitest": "^2.1.9"
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   }
 }
