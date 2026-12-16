@@ -152,6 +152,45 @@ describe('generateApiMockExport & generateMarkdownTable', () => {
     expect(md).toContain('### Response')
     expect(md).toContain('"ok": 1')
   })
+
+  it('一次匯出多筆請求（GET/POST/DELETE）的完整 cURL + 格式化 Response', () => {
+    const md = generateMarkdownTable([
+      makeRequest({
+        id: 'req-1',
+        method: 'GET',
+        url: 'https://api.example.com/v2/users',
+        status: 200,
+        statusText: 'OK',
+        requestHeaders: [{ name: 'Authorization', value: 'Bearer token-1' }],
+        responseBody: '{"total":2}',
+      }),
+      makeRequest({
+        id: 'req-2',
+        method: 'POST',
+        url: 'https://api.example.com/v2/orders',
+        status: 201,
+        statusText: 'Created',
+        requestBody: '{"sku":"SN-1"}',
+        responseBody: '{"orderId":"ORD-1"}',
+      }),
+      makeRequest({
+        id: 'req-3',
+        method: 'DELETE',
+        url: 'https://api.example.com/v2/sessions/current',
+        status: 404,
+        statusText: 'Not Found',
+        responseBody: '{"error":"NOT_FOUND"}',
+      }),
+    ])
+
+    expect(md).toContain('## 1. GET /v2/users')
+    expect(md).toContain("## 2. POST /v2/orders")
+    expect(md).toContain('## 3. DELETE /v2/sessions/current')
+    expect(md).toContain("-H 'Authorization: Bearer token-1'")
+    expect(md).toContain(`--data-raw '{"sku":"SN-1"}'`)
+    expect(md).toContain('"orderId": "ORD-1"')
+    expect(md).toContain('"error": "NOT_FOUND"')
+  })
 })
 
 describe('generateAllCurls', () => {

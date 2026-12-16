@@ -9,6 +9,7 @@ import {
   Loader2,
   Copy,
   CheckSquare,
+  Eye,
 } from 'lucide-react'
 import { NetworkRequest } from '../../types'
 import {
@@ -21,10 +22,12 @@ import {
   copyToClipboard,
   downloadTextFile,
 } from '../utils/copyUtils'
+import { BatchFormatKey } from './BatchPreviewModal'
 
 interface SelectionActionBarProps {
   selectedRequests: NetworkRequest[]
   ensureBodies: (requests: NetworkRequest[]) => Promise<NetworkRequest[]>
+  onOpenPreview: (format: BatchFormatKey) => void
   onClearSelection: () => void
   onNotify: (message: string, type?: 'success' | 'error') => void
 }
@@ -34,6 +37,7 @@ type BusyKey = 'curl' | 'response' | 'markdown' | 'export' | null
 export default function SelectionActionBar({
   selectedRequests,
   ensureBodies,
+  onOpenPreview,
   onClearSelection,
   onNotify,
 }: SelectionActionBarProps) {
@@ -136,26 +140,50 @@ export default function SelectionActionBar({
       mime: 'text/x-shellscript;charset=utf-8',
       requiresBody: false,
       build: generateAllCurls,
-      copiedMsg: `${count} cURL command${count > 1 ? 's' : ''} copied!`,
+      copiedMsg: `Copied ${count} cURL command${count > 1 ? 's' : ''}!`,
     },
     {
-      label: 'Markdown Report (.md)',
-      filename: 'network-enhance-report.md',
+      label: 'Markdown Bundle (.md)',
+      filename: 'network-enhance-bundle.md',
       mime: 'text/markdown;charset=utf-8',
       requiresBody: true,
       build: generateMarkdownTable,
-      copiedMsg: `Markdown (${count}) copied!`,
+      copiedMsg: `Copied ${count} cURL + Response bundle!`,
     },
   ]
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 bg-sky-950/40 border-b border-sky-500/25 text-xs flex-shrink-0 select-none">
-      <div className="inline-flex items-center gap-1.5 text-sky-300 font-medium mr-1 tabular-nums">
-        <CheckSquare className="w-3.5 h-3.5" />
+    <div className="flex flex-wrap items-center gap-2 px-3 py-2 bg-[#132238] border-b border-sky-500/35 text-xs flex-shrink-0 select-none">
+      <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-sky-500/20 text-sky-200 font-semibold tabular-nums">
+        <CheckSquare className="w-3.5 h-3.5 text-sky-400" />
         <span>{count} selected</span>
       </div>
 
-      {/* 主操作：Copy cURL / Copy All cURLs */}
+      {/* 主操作 C 位：一次複製全部所選請求的 cURL + Response */}
+      <button
+        onClick={() =>
+          runCopy(
+            'markdown',
+            generateMarkdownTable,
+            count > 1
+              ? `Copied ${count} requests (cURL + Response)!`
+              : 'Copied cURL + Response!',
+            true
+          )
+        }
+        disabled={busy !== null}
+        className="inline-flex items-center gap-1.5 h-7 px-3 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold shadow-xs transition-colors disabled:opacity-60"
+        title="Copy cURL + formatted Response for all selected requests in one click"
+      >
+        {busy === 'markdown' ? (
+          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+        ) : (
+          <FileCode2 className="w-3.5 h-3.5" />
+        )}
+        <span>{count > 1 ? `Copy cURL + Response (${count})` : 'Copy cURL + Response'}</span>
+      </button>
+
+      {/* Copy All cURLs */}
       <button
         onClick={() =>
           runCopy(
@@ -165,14 +193,18 @@ export default function SelectionActionBar({
           )
         }
         disabled={busy !== null}
-        className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-md bg-sky-600 hover:bg-sky-500 text-white font-medium transition-colors disabled:opacity-60"
-        title="Copy cURL command(s) (⌘C / Ctrl+C)"
+        className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-[#e6edf3] border border-[#30363d] font-medium transition-colors disabled:opacity-60"
+        title="Copy cURL command(s) only (⌘C / Ctrl+C)"
       >
-        {busy === 'curl' ? <Loader2 className="w-3 h-3 animate-spin" /> : <Terminal className="w-3 h-3" />}
-        <span>{count > 1 ? `Copy All cURLs (${count})` : 'Copy cURL'}</span>
+        {busy === 'curl' ? (
+          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+        ) : (
+          <Terminal className="w-3.5 h-3.5 text-sky-400" />
+        )}
+        <span>{count > 1 ? `Copy cURLs (${count})` : 'Copy cURL'}</span>
       </button>
 
-      {/* Copy Response / Copy All Responses */}
+      {/* Copy All Responses */}
       <button
         onClick={() =>
           runCopy(
@@ -183,66 +215,66 @@ export default function SelectionActionBar({
           )
         }
         disabled={busy !== null}
-        className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-700/80 transition-colors disabled:opacity-60"
-        title="Fetch and copy response body as JSON"
+        className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-[#e6edf3] border border-[#30363d] font-medium transition-colors disabled:opacity-60"
+        title="Fetch and copy response JSON only"
       >
-        {busy === 'response' ? <Loader2 className="w-3 h-3 animate-spin" /> : <Braces className="w-3 h-3 text-emerald-400" />}
-        <span>{count > 1 ? `Copy All Responses (${count})` : 'Copy Response'}</span>
+        {busy === 'response' ? (
+          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+        ) : (
+          <Braces className="w-3.5 h-3.5 text-emerald-400" />
+        )}
+        <span>{count > 1 ? `Copy Responses (${count})` : 'Copy Response'}</span>
       </button>
 
-      {/* Copy cURL + Response (Markdown) */}
+      {/* 預覽即將複製的批次內容 */}
       <button
-        onClick={() =>
-          runCopy(
-            'markdown',
-            generateMarkdownTable,
-            count > 1 ? `Copied ${count} requests (cURL + Response)!` : 'cURL + Response copied!',
-            true
-          )
-        }
-        disabled={busy !== null}
-        className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-700/80 transition-colors disabled:opacity-60"
-        title="Copy cURL + formatted Response as Markdown (great for AI / Slack / Issues)"
+        onClick={() => onOpenPreview('markdown')}
+        className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-slate-200 border border-[#30363d] font-medium transition-colors"
+        title="Inspect batch copy output before copying"
       >
-        {busy === 'markdown' ? <Loader2 className="w-3 h-3 animate-spin" /> : <FileCode2 className="w-3 h-3 text-violet-400" />}
-        <span>cURL + Response</span>
+        <Eye className="w-3.5 h-3.5 text-violet-300" />
+        <span>Preview</span>
       </button>
 
-      {/* Export 下拉選單（支援複製與直接下載） */}
+      {/* Export 下拉選單 */}
       <div className="relative" ref={dropdownRef}>
         <button
           onClick={() => setExportOpen((prev) => !prev)}
           disabled={busy !== null}
-          className="inline-flex items-center gap-1 h-6 px-2 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700/80 transition-colors disabled:opacity-60"
+          className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-slate-200 border border-[#30363d] font-medium transition-colors disabled:opacity-60"
         >
-          {busy === 'export' ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3 text-amber-400" />}
+          {busy === 'export' ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : (
+            <Download className="w-3.5 h-3.5 text-amber-400" />
+          )}
           <span>Export</span>
-          <ChevronDown className="w-3 h-3 text-zinc-400" />
+          <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
         </button>
 
         {exportOpen && (
-          <div className="absolute left-0 top-full mt-1 w-64 bg-[#242429] border border-zinc-700/90 rounded-lg shadow-xl py-1 z-50">
-            <div className="px-3 py-1 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+          <div className="absolute left-0 top-full mt-1.5 w-64 bg-[#1c2128] border border-[#30363d] rounded-xl shadow-2xl py-1.5 z-50">
+            <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               Click to copy · Icon to download
             </div>
             {exportItems.map((item) => (
               <div
                 key={item.label}
-                className="flex items-center justify-between px-2 py-0.5 hover:bg-zinc-800/90 group"
+                className="flex items-center justify-between px-2 py-0.5 hover:bg-[#2b313a] group"
               >
                 <button
                   onClick={() => runCopy('export', item.build, item.copiedMsg, item.requiresBody)}
-                  className="flex-1 flex items-center gap-2 px-1.5 py-1 text-left text-xs text-zinc-200 group-hover:text-white"
+                  className="flex-1 flex items-center gap-2 px-1.5 py-1.5 text-left text-xs text-slate-200 group-hover:text-white"
                 >
-                  <Copy className="w-3 h-3 text-zinc-400 group-hover:text-sky-400 flex-shrink-0" />
+                  <Copy className="w-3.5 h-3.5 text-slate-400 group-hover:text-sky-400 flex-shrink-0" />
                   <span className="truncate">{item.label}</span>
                 </button>
                 <button
                   onClick={() => runDownload(item.build, item.filename, item.mime, item.requiresBody)}
-                  className="p-1.5 text-zinc-400 hover:text-amber-300 hover:bg-zinc-700/80 rounded transition-colors"
+                  className="p-1.5 text-slate-400 hover:text-amber-300 hover:bg-[#30363d] rounded-md transition-colors"
                   title={`Download ${item.filename}`}
                 >
-                  <Download className="w-3 h-3" />
+                  <Download className="w-3.5 h-3.5" />
                 </button>
               </div>
             ))}
@@ -253,11 +285,11 @@ export default function SelectionActionBar({
       {/* 清除選取 */}
       <button
         onClick={onClearSelection}
-        className="ml-auto inline-flex items-center gap-1 h-6 px-2 rounded-md text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors"
+        className="ml-auto inline-flex items-center gap-1 h-7 px-2 rounded-lg text-slate-300 hover:text-white hover:bg-[#21262d] transition-colors"
         title="Clear selection (Esc)"
       >
-        <X className="w-3 h-3" />
-        <span className="hidden sm:inline">Clear</span>
+        <X className="w-3.5 h-3.5" />
+        <span>Clear</span>
       </button>
     </div>
   )

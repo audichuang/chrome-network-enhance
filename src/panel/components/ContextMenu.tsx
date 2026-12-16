@@ -105,13 +105,24 @@ export default function ContextMenu({
     <div
       ref={menuRef}
       style={{ position: 'fixed', left: adjustedPos.left, top: adjustedPos.top, zIndex: 1000 }}
-      className="bg-[#242429] border border-zinc-700/90 rounded-lg shadow-2xl py-1 min-w-[230px]"
+      className="bg-[#1c2128] border border-[#30363d] rounded-xl shadow-2xl py-1.5 min-w-[240px]"
       onClick={(e) => e.stopPropagation()}
     >
       {count >= 1 && (
         <>
           <MenuItem
-            icon={<Terminal className="w-3.5 h-3.5 text-sky-400" />}
+            icon={<FileCode2 className="w-3.5 h-3.5 text-sky-400" />}
+            label={single ? 'Copy cURL + Response' : `Copy cURL + Response (${count})`}
+            onClick={() =>
+              handleAction(
+                (reqs) => generateMarkdownTable(reqs),
+                single ? 'Copied cURL + Response!' : `Copied ${count} requests (cURL + Response)!`,
+                true
+              )
+            }
+          />
+          <MenuItem
+            icon={<Terminal className="w-3.5 h-3.5 text-sky-300" />}
             label={single ? 'Copy as cURL' : `Copy All cURLs (${count})`}
             onClick={() =>
               handleAction(
@@ -127,17 +138,6 @@ export default function ContextMenu({
               handleAction(
                 (reqs) => formatResponsesAsJson(reqs),
                 single ? 'Response copied!' : `Copied ${count} responses!`,
-                true
-              )
-            }
-          />
-          <MenuItem
-            icon={<FileCode2 className="w-3.5 h-3.5 text-violet-400" />}
-            label={`Copy cURL + Response${count > 1 ? ` (${count})` : ''}`}
-            onClick={() =>
-              handleAction(
-                (reqs) => generateMarkdownTable(reqs),
-                single ? 'cURL + Response copied!' : `Copied ${count} requests (Markdown)!`,
                 true
               )
             }
@@ -277,5 +277,5 @@ function MenuItem({
 }
 
 function Divider() {
-  return <div className="my-1 border-t border-zinc-800" />
+  return <div className="my-1 border-t border-[#30363d]" />
 }

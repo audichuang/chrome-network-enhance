@@ -9,6 +9,7 @@ import {
   getMethodBadgeClass,
   extractName,
   extractDomain,
+  extractPath,
 } from '../utils/formatters'
 import { isGeckoBrowser } from '../utils/devtoolsApi'
 import HighlightText from './HighlightText'
@@ -20,7 +21,6 @@ interface RequestTableProps {
   focusedId: string | null
   activeDetailId: string | null
   searchTerm: string
-  showDetailColumns: boolean
   onSelect: (id: string, allIds: string[], event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }) => void
   onContextSelect: (id: string, allIds: string[]) => void
   onSelectAll: () => void
@@ -29,7 +29,7 @@ interface RequestTableProps {
   onQuickCopyResponse: (req: NetworkRequest) => void
 }
 
-const ROW_HEIGHT = 34
+const ROW_HEIGHT = 52
 
 export default function RequestTable({
   requests,
@@ -38,7 +38,6 @@ export default function RequestTable({
   focusedId,
   activeDetailId,
   searchTerm,
-  showDetailColumns,
   onSelect,
   onContextSelect,
   onSelectAll,
@@ -83,31 +82,24 @@ export default function RequestTable({
   }, [focusedId, virtualizer])
 
   return (
-    <div className="flex flex-col h-full min-w-0 bg-[#18181b]">
+    <div className="flex flex-col h-full min-w-0 bg-[#0d1117]">
       {/* 表頭 */}
-      <div className="flex items-center h-7 text-[11px] bg-[#1f1f23] border-b border-zinc-800 flex-shrink-0 text-zinc-400 font-medium select-none">
-        <div className="w-8 flex items-center justify-center flex-shrink-0">
+      <div className="flex items-center justify-between h-8 px-2.5 text-xs bg-[#161b22] border-b border-[#30363d] flex-shrink-0 text-slate-400 font-medium select-none">
+        <div className="flex items-center gap-2.5">
           <input
             ref={selectAllRef}
             type="checkbox"
             checked={allSelected}
             onChange={onSelectAll}
-            className="rounded border-zinc-600 accent-sky-500 cursor-pointer"
+            className="w-3.5 h-3.5 rounded border-[#484f58] accent-sky-500 cursor-pointer"
             aria-label="Select all visible requests"
           />
+          <span>Requests</span>
         </div>
-        <div className="w-14 px-1 flex-shrink-0">Method</div>
-        <div className="flex-1 px-1.5 min-w-0">Name</div>
-        {showDetailColumns && (
-          <>
-            <div className="w-14 px-1.5 flex-shrink-0 text-center">Status</div>
-            <div className="w-16 px-1.5 flex-shrink-0 text-right">Size</div>
-            <div className="w-16 px-2 flex-shrink-0 text-right">Time</div>
-          </>
-        )}
+        <span className="text-[11px] text-slate-500">Status · Size · Time</span>
       </div>
 
-      {/* 虛擬列表 */}
+      {/* 雙行高可讀性虛擬列表 */}
       <div ref={parentRef} className="flex-1 overflow-auto min-w-0">
         <div style={{ height: `${virtualizer.getTotalSize()}px`, width: '100%', position: 'relative' }}>
           {virtualizer.getVirtualItems().map((virtualRow) => {
@@ -115,6 +107,8 @@ export default function RequestTable({
             const isSelected = selectedIds.has(req.id)
             const isFocused = focusedId === req.id
             const isActiveDetail = activeDetailId === req.id
+            const host = extractDomain(req.url)
+            const path = extractPath(req.url)
 
             return (
               <div
@@ -127,13 +121,13 @@ export default function RequestTable({
                   height: `${ROW_HEIGHT}px`,
                 }}
                 className={[
-                  'group flex items-center text-xs cursor-pointer border-b border-zinc-800/60 transition-colors',
+                  'group flex items-center gap-2.5 px-2.5 cursor-pointer border-b border-[#21262d] transition-colors',
                   isSelected
-                    ? 'bg-sky-500/20 hover:bg-sky-500/25'
+                    ? 'bg-sky-500/18 hover:bg-sky-500/24'
                     : isActiveDetail
-                      ? 'bg-zinc-800/80'
-                      : 'hover:bg-zinc-800/50',
-                  isFocused ? 'outline outline-1 outline-offset-[-1px] outline-sky-400/70' : '',
+                      ? 'bg-[#1c2330] border-l-2 border-l-sky-400'
+                      : 'hover:bg-[#161b22]',
+                  isFocused ? 'outline outline-1 outline-offset-[-1px] outline-sky-400/75' : '',
                 ].join(' ')}
                 onClick={(e) => {
                   if ((e.target as HTMLElement).closest('input, button')) return
@@ -148,100 +142,93 @@ export default function RequestTable({
                   onContextMenu(e)
                 }}
               >
-                <div className="w-8 flex items-center justify-center flex-shrink-0">
-                  <input
-                    type="checkbox"
-                    checked={isSelected}
-                    readOnly
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onSelect(req.id, allIds, {
-                        shiftKey: e.shiftKey,
-                        ctrlKey: e.ctrlKey || !e.shiftKey,
-                        metaKey: e.metaKey,
-                      })
-                    }}
-                    className="rounded border-zinc-600 accent-sky-500 cursor-pointer"
-                    aria-label={`Select ${req.method} ${req.url}`}
-                  />
-                </div>
+                {/* Checkbox */}
+                <input
+                  type="checkbox"
+                  checked={isSelected}
+                  readOnly
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onSelect(req.id, allIds, {
+                      shiftKey: e.shiftKey,
+                      ctrlKey: e.ctrlKey || !e.shiftKey,
+                      metaKey: e.metaKey,
+                    })
+                  }}
+                  className="w-3.5 h-3.5 rounded border-[#484f58] accent-sky-500 cursor-pointer flex-shrink-0"
+                  aria-label={`Select ${req.method} ${req.url}`}
+                />
 
-                {/* Method 膠囊 */}
-                <div className="w-14 px-1 flex-shrink-0">
-                  <span
-                    className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold leading-none ${getMethodBadgeClass(req.method)}`}
-                  >
-                    {req.method}
-                  </span>
-                </div>
-
-                {/* 名稱與網域 */}
-                <div className="flex-1 px-1.5 min-w-0 flex items-center gap-1.5" title={req.url}>
-                  <span className="truncate text-zinc-100 font-medium">
-                    <HighlightText text={extractName(req.url)} highlight={searchTerm} />
-                  </span>
-                  {showDetailColumns && (
-                    <span className="hidden md:inline truncate text-[11px] text-zinc-500">
-                      {extractDomain(req.url)}
+                {/* 兩行核心資訊 */}
+                <div className="flex-1 min-w-0 flex flex-col justify-center gap-0.5" title={req.url}>
+                  {/* 第一行：Method + 端點名 + Status */}
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className={`inline-flex items-center justify-center min-w-[44px] px-1.5 py-0.5 rounded text-[10px] font-mono font-bold leading-none flex-shrink-0 ${getMethodBadgeClass(req.method)}`}
+                    >
+                      {req.method}
                     </span>
-                  )}
-                </div>
+                    <span className="truncate text-[13px] font-semibold text-[#e6edf3]">
+                      <HighlightText text={extractName(req.url)} highlight={searchTerm} />
+                    </span>
+                    <span
+                      className={`ml-auto px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold leading-none tabular-nums flex-shrink-0 ${getStatusBadgeClass(req.status)}`}
+                    >
+                      {req.status || '—'}
+                    </span>
+                  </div>
 
-                {/* Hover 快捷複製按鈕 */}
-                <div className="flex items-center gap-0.5 px-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex-shrink-0">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onQuickCopyCurl(req)
-                    }}
-                    className="p-1 rounded text-zinc-400 hover:text-sky-300 hover:bg-zinc-700/80 transition-colors"
-                    title="Quick copy cURL"
-                  >
-                    <Terminal className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onQuickCopyResponse(req)
-                    }}
-                    className="p-1 rounded text-zinc-400 hover:text-emerald-300 hover:bg-zinc-700/80 transition-colors"
-                    title="Quick copy Response"
-                  >
-                    <Braces className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                  {/* 第二行：網域路徑 + 大小耗時（Hover 時右側切換為快捷複製按鈕） */}
+                  <div className="flex items-center justify-between gap-2 min-w-0">
+                    <span className="truncate text-[11px] font-mono text-slate-400">
+                      <HighlightText text={`${host}${path}`} highlight={searchTerm} />
+                    </span>
 
-                {showDetailColumns && (
-                  <>
-                    <div className="w-14 px-1.5 flex-shrink-0 text-center">
-                      <span
-                        className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-mono font-medium leading-none tabular-nums ${getStatusBadgeClass(req.status)}`}
-                      >
-                        {req.status || '—'}
+                    <div className="relative flex items-center flex-shrink-0">
+                      <span className="text-[11px] font-mono text-slate-500 tabular-nums group-hover:opacity-0 transition-opacity">
+                        {formatBytes(req.size)} · {formatTime(req.time)}
                       </span>
+                      <div className="absolute right-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            onQuickCopyCurl(req)
+                          }}
+                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#21262d] hover:bg-sky-500/25 text-sky-300 border border-[#30363d] text-[10px] font-medium"
+                          title="Copy cURL"
+                        >
+                          <Terminal className="w-2.5 h-2.5" />
+                          <span>cURL</span>
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            onQuickCopyResponse(req)
+                          }}
+                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#21262d] hover:bg-emerald-500/25 text-emerald-300 border border-[#30363d] text-[10px] font-medium"
+                          title="Copy Response"
+                        >
+                          <Braces className="w-2.5 h-2.5" />
+                          <span>Resp</span>
+                        </button>
+                      </div>
                     </div>
-                    <div className="w-16 px-1.5 text-zinc-400 text-[11px] font-mono tabular-nums text-right flex-shrink-0">
-                      {formatBytes(req.size)}
-                    </div>
-                    <div className="w-16 px-2 text-zinc-400 text-[11px] font-mono tabular-nums text-right flex-shrink-0">
-                      {formatTime(req.time)}
-                    </div>
-                  </>
-                )}
+                  </div>
+                </div>
               </div>
             )
           })}
         </div>
 
         {requests.length === 0 && (
-          <div className="flex flex-col items-center justify-center gap-2 h-48 px-6 text-center text-zinc-400 text-xs">
-            <Radio className="w-6 h-6 text-zinc-600" />
-            <div className="text-zinc-300 font-medium">No requests captured</div>
-            <div className="text-zinc-500 max-w-sm">
-              Navigate or trigger API calls to inspect requests. Select multiple rows to batch-copy cURLs, responses, or exports.
+          <div className="flex flex-col items-center justify-center gap-2.5 h-56 px-6 text-center text-slate-400 text-xs">
+            <Radio className="w-7 h-7 text-slate-600" />
+            <div className="text-sm text-[#e6edf3] font-semibold">No requests captured yet</div>
+            <div className="text-slate-400 max-w-sm leading-5">
+              Navigate or trigger API calls to capture requests. Select one or multiple rows to copy cURL + Response in one click.
             </div>
             {isGecko && (
-              <div className="text-zinc-500 text-[11px] mt-1 px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800">
+              <div className="text-slate-300 text-xs mt-1 px-3 py-1.5 rounded-lg bg-[#161b22] border border-[#30363d]">
                 Firefox / Zen tip: open the built-in Network tab once if capture hasn&apos;t started yet.
               </div>
             )}

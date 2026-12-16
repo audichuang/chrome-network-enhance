@@ -14,7 +14,7 @@ interface FilterBarProps {
 }
 
 const RESOURCE_TABS: { key: ResourceType; label: string }[] = [
-  { key: 'fetch', label: 'Fetch/XHR' },
+  { key: 'fetch', label: 'Fetch / XHR' },
   { key: 'all', label: 'All' },
   { key: 'document', label: 'Doc' },
   { key: 'script', label: 'JS' },
@@ -33,57 +33,55 @@ export default function FilterBar({
   searchInputRef,
 }: FilterBarProps) {
   return (
-    <div className="flex flex-col border-b border-zinc-800 bg-[#1f1f23] select-none flex-shrink-0">
-      {/* 上排：錄製、清空、搜尋、狀態/方法篩選 */}
-      <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5">
+    <div className="flex flex-col border-b border-[#30363d] bg-[#161b22] select-none flex-shrink-0">
+      {/* 上排：錄製狀態、清空、搜尋框、Status 與 Method 篩選 */}
+      <div className="flex flex-wrap items-center gap-2 px-3 py-2">
         <button
           onClick={onToggleRecording}
-          className={`inline-flex items-center gap-1.5 h-7 px-2 rounded-md text-xs font-medium transition-colors ${
+          className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold transition-colors ${
             isRecording
-              ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 ring-1 ring-inset ring-rose-500/30'
-              : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-zinc-200'
+              ? 'bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 ring-1 ring-inset ring-rose-400/40'
+              : 'bg-[#21262d] text-slate-300 hover:bg-[#2b313a] ring-1 ring-inset ring-[#30363d]'
           }`}
           title={isRecording ? 'Pause recording' : 'Resume recording'}
         >
           {isRecording ? (
-            <Circle className="w-2.5 h-2.5 fill-rose-500 text-rose-500 animate-pulse" />
+            <Circle className="w-2.5 h-2.5 fill-rose-400 text-rose-400 animate-pulse" />
           ) : (
-            <Pause className="w-3 h-3" />
+            <Pause className="w-3.5 h-3.5" />
           )}
-          <span className="hidden sm:inline">{isRecording ? 'Rec' : 'Paused'}</span>
+          <span>{isRecording ? 'Recording' : 'Paused'}</span>
         </button>
 
         <button
           onClick={onClear}
-          className="inline-flex items-center justify-center w-7 h-7 rounded-md text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors"
+          className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#21262d] text-slate-300 hover:text-white hover:bg-[#2b313a] ring-1 ring-inset ring-[#30363d] transition-colors"
           title="Clear all requests"
         >
-          <Trash2 className="w-3.5 h-3.5" />
+          <Trash2 className="w-4 h-4" />
         </button>
 
-        <div className="w-px h-4 bg-zinc-800 mx-0.5" />
-
         {/* 搜尋輸入框 */}
-        <div className="relative flex-1 min-w-[160px]">
-          <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             ref={searchInputRef}
             type="text"
-            placeholder="Filter URL, path, or keyword…"
+            placeholder="Search URL, path, method…"
             value={filter.search}
             onChange={(e) => onFilterChange({ ...filter, search: e.target.value })}
-            className="w-full h-7 pl-8 pr-11 text-xs bg-zinc-900/90 text-zinc-100 placeholder:text-zinc-500 border border-zinc-800 rounded-md focus:outline-none focus:border-sky-500/70 focus:bg-zinc-900 transition-colors"
+            className="w-full h-8 pl-9 pr-12 text-[13px] bg-[#0d1117] text-[#e6edf3] placeholder:text-slate-500 border border-[#30363d] rounded-lg focus:outline-none focus:border-sky-400 transition-colors"
           />
           {filter.search ? (
             <button
               onClick={() => onFilterChange({ ...filter, search: '' })}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 text-zinc-400 hover:text-zinc-100 rounded"
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-white rounded"
               title="Clear search"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4" />
             </button>
           ) : (
-            <kbd className="hidden sm:inline-flex items-center absolute right-2 top-1/2 -translate-y-1/2 px-1 py-0.5 text-[10px] font-mono text-zinc-500 bg-zinc-800/80 border border-zinc-700/80 rounded pointer-events-none">
+            <kbd className="hidden sm:inline-flex items-center absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-mono text-slate-400 bg-[#21262d] border border-[#30363d] rounded pointer-events-none">
               /
             </kbd>
           )}
@@ -94,7 +92,7 @@ export default function FilterBar({
           onChange={(e) =>
             onFilterChange({ ...filter, statusFilter: e.target.value as FilterState['statusFilter'] })
           }
-          className="h-7 px-2 text-xs bg-zinc-900/90 text-zinc-200 border border-zinc-800 rounded-md focus:outline-none focus:border-sky-500/70"
+          className="h-8 px-2.5 text-xs font-medium bg-[#21262d] text-[#e6edf3] border border-[#30363d] rounded-lg focus:outline-none focus:border-sky-400"
           aria-label="Filter by status"
         >
           <option value="all">All Status</option>
@@ -109,7 +107,7 @@ export default function FilterBar({
           onChange={(e) =>
             onFilterChange({ ...filter, methodFilter: e.target.value as FilterState['methodFilter'] })
           }
-          className="h-7 px-2 text-xs bg-zinc-900/90 text-zinc-200 border border-zinc-800 rounded-md focus:outline-none focus:border-sky-500/70"
+          className="h-8 px-2.5 text-xs font-medium bg-[#21262d] text-[#e6edf3] border border-[#30363d] rounded-lg focus:outline-none focus:border-sky-400"
           aria-label="Filter by HTTP method"
         >
           <option value="all">All Methods</option>
@@ -121,19 +119,19 @@ export default function FilterBar({
         </select>
       </div>
 
-      {/* 下排：資源類型 Pill 切換 + 計數 */}
-      <div className="flex items-center justify-between gap-2 px-2.5 pb-1.5 pt-0.5">
-        <div className="flex items-center gap-1 overflow-x-auto">
+      {/* 下排：資源類型 Pill 切換 + 請求總數 */}
+      <div className="flex items-center justify-between gap-2 px-3 pb-2">
+        <div className="flex items-center gap-1 bg-[#0d1117] p-0.5 rounded-lg border border-[#30363d]/80 overflow-x-auto">
           {RESOURCE_TABS.map((tab) => {
             const active = filter.resourceType === tab.key
             return (
               <button
                 key={tab.key}
                 onClick={() => onFilterChange({ ...filter, resourceType: tab.key })}
-                className={`px-2 py-0.5 rounded-md text-[11px] font-medium whitespace-nowrap transition-colors ${
+                className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
                   active
-                    ? 'bg-sky-500/20 text-sky-300 ring-1 ring-inset ring-sky-500/40'
-                    : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/80'
+                    ? 'bg-sky-500/25 text-sky-200 ring-1 ring-inset ring-sky-400/50'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-[#21262d]'
                 }`}
               >
                 {tab.label}
@@ -142,12 +140,14 @@ export default function FilterBar({
           })}
         </div>
 
-        <div className="text-[11px] text-zinc-400 tabular-nums whitespace-nowrap flex-shrink-0">
+        <div className="text-xs text-slate-400 tabular-nums whitespace-nowrap flex-shrink-0">
           {filteredCount === totalCount ? (
-            <span>{totalCount} requests</span>
+            <span>
+              <span className="text-[#e6edf3] font-semibold">{totalCount}</span> requests
+            </span>
           ) : (
             <span>
-              <span className="text-zinc-200 font-medium">{filteredCount}</span> / {totalCount} requests
+              <span className="text-[#e6edf3] font-semibold">{filteredCount}</span> / {totalCount} requests
             </span>
           )}
         </div>

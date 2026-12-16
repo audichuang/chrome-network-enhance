@@ -22,11 +22,11 @@ export function getStatusColor(status: number): string {
 }
 
 export function getStatusBadgeClass(status: number): string {
-  if (status >= 200 && status < 300) return 'bg-emerald-500/15 text-emerald-300 ring-1 ring-inset ring-emerald-500/30'
-  if (status >= 300 && status < 400) return 'bg-sky-500/15 text-sky-300 ring-1 ring-inset ring-sky-500/30'
-  if (status >= 400 && status < 500) return 'bg-amber-500/15 text-amber-300 ring-1 ring-inset ring-amber-500/30'
-  if (status >= 500) return 'bg-rose-500/15 text-rose-300 ring-1 ring-inset ring-rose-500/30'
-  return 'bg-zinc-500/15 text-zinc-300 ring-1 ring-inset ring-zinc-500/30'
+  if (status >= 200 && status < 300) return 'bg-emerald-500/20 text-emerald-300 ring-1 ring-inset ring-emerald-400/35'
+  if (status >= 300 && status < 400) return 'bg-sky-500/20 text-sky-300 ring-1 ring-inset ring-sky-400/35'
+  if (status >= 400 && status < 500) return 'bg-amber-500/20 text-amber-300 ring-1 ring-inset ring-amber-400/35'
+  if (status >= 500) return 'bg-rose-500/20 text-rose-300 ring-1 ring-inset ring-rose-400/35'
+  return 'bg-slate-500/20 text-slate-300 ring-1 ring-inset ring-slate-400/35'
 }
 
 export function getMethodColor(method: string): string {
@@ -42,24 +42,24 @@ export function getMethodColor(method: string): string {
     case 'PATCH':
       return 'text-violet-400'
     default:
-      return 'text-zinc-400'
+      return 'text-slate-400'
   }
 }
 
 export function getMethodBadgeClass(method: string): string {
   switch (method.toUpperCase()) {
     case 'GET':
-      return 'bg-emerald-500/12 text-emerald-300'
+      return 'bg-emerald-500/18 text-emerald-300 ring-1 ring-inset ring-emerald-400/30'
     case 'POST':
-      return 'bg-amber-500/12 text-amber-300'
+      return 'bg-amber-500/18 text-amber-300 ring-1 ring-inset ring-amber-400/30'
     case 'PUT':
-      return 'bg-sky-500/12 text-sky-300'
+      return 'bg-sky-500/18 text-sky-300 ring-1 ring-inset ring-sky-400/30'
     case 'DELETE':
-      return 'bg-rose-500/12 text-rose-300'
+      return 'bg-rose-500/18 text-rose-300 ring-1 ring-inset ring-rose-400/30'
     case 'PATCH':
-      return 'bg-violet-500/12 text-violet-300'
+      return 'bg-violet-500/18 text-violet-300 ring-1 ring-inset ring-violet-400/30'
     default:
-      return 'bg-zinc-500/15 text-zinc-300'
+      return 'bg-slate-500/20 text-slate-300 ring-1 ring-inset ring-slate-400/30'
   }
 }
 

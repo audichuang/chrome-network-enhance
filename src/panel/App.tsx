@@ -13,6 +13,7 @@ import {
 } from './utils/copyUtils'
 import FilterBar from './components/FilterBar'
 import SelectionActionBar from './components/SelectionActionBar'
+import BatchPreviewModal, { BatchFormatKey } from './components/BatchPreviewModal'
 import RequestTable from './components/RequestTable'
 import DetailPanel from './components/DetailPanel'
 import ContextMenu from './components/ContextMenu'
@@ -28,6 +29,7 @@ function App() {
   })
   const deferredSearch = useDeferredValue(filter.search)
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
+  const [previewFormat, setPreviewFormat] = useState<BatchFormatKey | null>(null)
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [detailRequestId, setDetailRequestId] = useState<string | null>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -235,7 +237,6 @@ function App() {
       focusedId={focusedId}
       activeDetailId={detailRequestId}
       searchTerm={deferredSearch}
-      showDetailColumns={!detailRequest}
       onSelect={handleRowClick}
       onContextSelect={handleContextSelect}
       onSelectAll={handleSelectAll}
@@ -250,7 +251,7 @@ function App() {
   )
 
   return (
-    <div className="flex flex-col h-full bg-[#18181b] text-zinc-100" onClick={closeContextMenu}>
+    <div className="flex flex-col h-full bg-[#0d1117] text-[#e6edf3]" onClick={closeContextMenu}>
       <FilterBar
         filter={filter}
         onFilterChange={setFilter}
@@ -270,6 +271,7 @@ function App() {
       <SelectionActionBar
         selectedRequests={selectedRequests}
         ensureBodies={ensureBodies}
+        onOpenPreview={(fmt) => setPreviewFormat(fmt)}
         onClearSelection={clearSelection}
         onNotify={notify}
       />
@@ -282,11 +284,11 @@ function App() {
             onLayoutChanged={onLayoutChanged}
             className="h-full"
           >
-            <Panel id="request-list" defaultSize="40%" minSize="220px" className="min-w-0">
+            <Panel id="request-list" defaultSize="42%" minSize="280px" className="min-w-0">
               {tableNode}
             </Panel>
-            <Separator className="w-1 bg-zinc-800 hover:bg-sky-500/70 data-[separator=active]:bg-sky-500 transition-colors cursor-col-resize" />
-            <Panel id="detail-panel" defaultSize="60%" minSize="280px" className="min-w-0">
+            <Separator className="w-1 bg-[#21262d] hover:bg-sky-400/80 data-[separator=active]:bg-sky-400 transition-colors cursor-col-resize" />
+            <Panel id="detail-panel" defaultSize="58%" minSize="320px" className="min-w-0">
               <DetailPanel
                 request={detailRequest}
                 onClose={handleCloseDetail}
@@ -298,6 +300,16 @@ function App() {
           tableNode
         )}
       </div>
+
+      {previewFormat && selectedRequests.length > 0 && (
+        <BatchPreviewModal
+          requests={selectedRequests}
+          initialFormat={previewFormat}
+          ensureBodies={ensureBodies}
+          onClose={() => setPreviewFormat(null)}
+          onNotify={notify}
+        />
+      )}
 
       {contextMenu && (
         <ContextMenu
@@ -314,13 +326,13 @@ function App() {
       <Toaster
         theme="dark"
         position="bottom-right"
-        duration={2200}
+        duration={2400}
         toastOptions={{
           style: {
-            background: '#242429',
-            border: '1px solid #3f3f46',
-            color: '#f4f4f5',
-            fontSize: '12px',
+            background: '#1c2128',
+            border: '1px solid #30363d',
+            color: '#e6edf3',
+            fontSize: '13px',
           },
         }}
       />

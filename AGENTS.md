@@ -27,5 +27,5 @@
 - **發版同步**：升版前須同步 `package.json` 與 `manifest.json` 的 `version`；推送 `v*` tag 即觸發 `.github/workflows/release.yml` 產出 Chrome `.zip` 與 Firefox/Zen `.xpi`。
 - **依賴升級**：更新 `pnpm-lock.yaml` 後須通過 `pnpm install --frozen-lockfile --config.minimum-release-age=1440`（`pnpm 12` 24 小時供應鏈檢查，CI 會強制阻擋）。
 - **圖示格式**：更換 `icons/*.png` 時須確認實際為 PNG 編碼（曾因誤放改名 JPEG 導致擴充載入異常）。
-- **慣例**：原始碼註解用繁體中文；UI 沿用深色 DevTools 色系（`#18181b` / `#1f1f23` / `zinc-800` / `sky-500`）。
+- **慣例**：原始碼註解用繁體中文；UI 沿用高對比深色石板 DevTools 色系（`#0d1117` / `#161b22` / `#30363d` / `sky-500`）。
 - **完成定義**：改動行為或建置設定後，交付前須通過 `pnpm typecheck`、`pnpm test`、`pnpm build`（確認 `dist/` 與 `dist-firefox/` 皆產出）；純文字或註解調整免跑全套建置。
