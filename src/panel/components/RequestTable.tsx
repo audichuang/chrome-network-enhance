@@ -1,7 +1,7 @@
 import { useRef, useEffect } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { Terminal, Braces, Radio } from 'lucide-react'
-import { NetworkRequest } from '../../types'
+import { Terminal, Braces, Radio, ArrowDown } from 'lucide-react'
+import { NetworkRequest, SortField } from '../../types'
 import {
   formatBytes,
   formatTime,
@@ -21,6 +21,8 @@ interface RequestTableProps {
   focusedId: string | null
   activeDetailId: string | null
   searchTerm: string
+  sortBy: SortField
+  onSortChange: (sort: SortField) => void
   onSelect: (id: string, allIds: string[], event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }) => void
   onContextSelect: (id: string, allIds: string[]) => void
   onSelectAll: () => void
@@ -38,6 +40,8 @@ export default function RequestTable({
   focusedId,
   activeDetailId,
   searchTerm,
+  sortBy,
+  onSortChange,
   onSelect,
   onContextSelect,
   onSelectAll,
@@ -83,9 +87,9 @@ export default function RequestTable({
 
   return (
     <div className="flex flex-col h-full min-w-0 bg-[#0d1117]">
-      {/* 表頭 */}
+      {/* 表頭：全選 + 一鍵排序 */}
       <div className="flex items-center justify-between h-8 px-2.5 text-xs bg-[#161b22] border-b border-[#30363d] flex-shrink-0 text-slate-400 font-medium select-none">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <input
             ref={selectAllRef}
             type="checkbox"
@@ -96,7 +100,32 @@ export default function RequestTable({
           />
           <span>Requests</span>
         </div>
-        <span className="text-[11px] text-slate-500">Status · Size · Time</span>
+        <div className="flex items-center gap-1 text-[11px]">
+          {(
+            [
+              { key: 'status', label: 'Status' },
+              { key: 'size', label: 'Size' },
+              { key: 'time', label: 'Time' },
+            ] as const
+          ).map((item) => {
+            const active = sortBy === item.key
+            return (
+              <button
+                key={item.key}
+                onClick={() => onSortChange(active ? 'order' : item.key)}
+                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded transition-colors ${
+                  active
+                    ? 'bg-sky-500/20 text-sky-300 font-semibold'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-[#21262d]'
+                }`}
+                title={active ? 'Reset to capture order' : `Sort by ${item.label} descending`}
+              >
+                <span>{item.label}</span>
+                {active && <ArrowDown className="w-2.5 h-2.5" />}
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       {/* 雙行高可讀性虛擬列表 */}

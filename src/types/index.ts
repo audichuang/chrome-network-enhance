@@ -23,6 +23,10 @@ export interface Header {
 
 export type ResourceType = 'all' | 'fetch' | 'xhr' | 'document' | 'script' | 'stylesheet' | 'image' | 'other';
 
+export type SortField = 'order' | 'time' | 'size' | 'status';
+
+export type LayoutMode = 'auto' | 'horizontal' | 'vertical';
+
 export interface FilterState {
   search: string;
   statusFilter: 'all' | '2xx' | '3xx' | '4xx' | '5xx';

@@ -2,12 +2,13 @@
 
 A modern DevTools extension for **Chrome, Firefox, and Zen Browser** that makes inspecting and copying network requests effortless — single or batch.
 
-## Highlights (v2.0)
+## Highlights (v2.2)
 
-- **Batch Selection Action Bar** — Select multiple requests to copy **All cURLs**, **All Responses**, or **cURL + Response (Markdown)** in one click, or **Export / Download** Postman v2.1, Mockoon, API Mock JSON, `.sh`, and `.md`
+- **Responsive Narrow & Wide Split Layout** — Automatically switches between side-by-side (`>= 760px`) and top/bottom (`< 760px`, great for Dock-to-Right DevTools), plus manual layout toggle and one-click detail maximize
+- **Batch Selection Action Bar & Preview** — Select multiple requests to copy **cURL + Response**, **All cURLs**, or **All Responses** in one click, inspect output in the **Batch Copy Preview** modal, or **Export / Download** Postman v2.1, Mockoon, API Mock JSON, `.sh`, and `.md`
+- **Quick Sorting, Exclusion Search & Preserve Log** — Sort by Status / Size / Time descending, filter with exclusion terms (`api -ping -analytics`), and toggle **Preserve log** across page navigations (`onNavigated`)
 - **Quick Hover Copy** — Hover any row to copy its cURL or Response directly without opening the detail panel
-- **Resizable Split View** — Drag to resize the request list and detail panel with persisted layout (`react-resizable-panels`)
-- **Enhanced Detail Inspector** — Syntax-highlighted JSON Response/Payload (`Copy Pretty` / `Copy Raw`), searchable JSON Preview tree with Expand/Collapse All and per-node **Copy Value** / **Copy Path**, plus filterable Headers with per-row copy
+- **Enhanced Detail Inspector** — Line-numbered syntax-highlighted JSON (`Copy Pretty` / `Copy Raw`), searchable JSON Preview tree with indent guides and per-node **Value** / **Path** copy, plus filterable Headers
 - **Keyboard-First Workflow** — `/` or `⌘K` to search, `⌘C` to copy selected cURL(s), `↑`/`↓` to navigate, `Enter` to toggle detail, `Esc` to clear
 - **Cross-Browser Support** — Works on Chromium (Chrome / Edge / Arc) and Gecko (Firefox / Zen Browser)
 

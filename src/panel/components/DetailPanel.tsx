@@ -12,6 +12,8 @@ import {
   ChevronsDownUp,
   Route,
   Loader2,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react'
 import { NetworkRequest } from '../../types'
 import {
@@ -34,6 +36,8 @@ import HighlightText from './HighlightText'
 
 interface DetailPanelProps {
   request: NetworkRequest
+  isMaximized: boolean
+  onToggleMaximize: () => void
   onClose: () => void
   onNotify: (message: string, type?: 'success' | 'error') => void
 }
@@ -47,7 +51,13 @@ const TABS: { key: TabType; label: string }[] = [
   { key: 'headers', label: 'Headers' },
 ]
 
-export default function DetailPanel({ request, onClose, onNotify }: DetailPanelProps) {
+export default function DetailPanel({
+  request,
+  isMaximized,
+  onToggleMaximize,
+  onClose,
+  onNotify,
+}: DetailPanelProps) {
   const [activeTab, setActiveTab] = useState<TabType>('preview')
 
   const copyText = async (text: string, label: string) => {
@@ -112,6 +122,13 @@ export default function DetailPanel({ request, onClose, onNotify }: DetailPanelP
             >
               <Braces className="w-3.5 h-3.5 text-emerald-400" />
               <span>Resp</span>
+            </button>
+            <button
+              onClick={onToggleMaximize}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#2b313a] transition-colors"
+              title={isMaximized ? 'Restore split view' : 'Maximize detail panel'}
+            >
+              {isMaximized ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
             </button>
             <button
               onClick={onClose}

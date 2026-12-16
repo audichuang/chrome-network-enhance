@@ -1,6 +1,6 @@
 {
   "name": "chrome-network-enhance",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "DevTools extension for enhanced network request inspection in Chrome, Firefox, and Zen Browser",
   "type": "module",
   "packageManager": "pnpm@12.29.0",

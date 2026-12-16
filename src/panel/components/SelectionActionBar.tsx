@@ -153,10 +153,11 @@ export default function SelectionActionBar({
   ]
 
   return (
-    <div className="flex flex-wrap items-center gap-2 px-3 py-2 bg-[#132238] border-b border-sky-500/35 text-xs flex-shrink-0 select-none">
-      <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-sky-500/20 text-sky-200 font-semibold tabular-nums">
+    <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 bg-[#132238] border-b border-sky-500/35 text-xs flex-shrink-0 select-none">
+      <div className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-sky-500/20 text-sky-200 font-semibold tabular-nums">
         <CheckSquare className="w-3.5 h-3.5 text-sky-400" />
-        <span>{count} selected</span>
+        <span>{count}</span>
+        <span className="hidden sm:inline">selected</span>
       </div>
 
       {/* 主操作 C 位：一次複製全部所選請求的 cURL + Response */}
@@ -172,7 +173,7 @@ export default function SelectionActionBar({
           )
         }
         disabled={busy !== null}
-        className="inline-flex items-center gap-1.5 h-7 px-3 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold shadow-xs transition-colors disabled:opacity-60"
+        className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold shadow-xs transition-colors disabled:opacity-60"
         title="Copy cURL + formatted Response for all selected requests in one click"
       >
         {busy === 'markdown' ? (
@@ -180,7 +181,12 @@ export default function SelectionActionBar({
         ) : (
           <FileCode2 className="w-3.5 h-3.5" />
         )}
-        <span>{count > 1 ? `Copy cURL + Response (${count})` : 'Copy cURL + Response'}</span>
+        <span className="hidden sm:inline">
+          {count > 1 ? `Copy cURL + Response (${count})` : 'Copy cURL + Response'}
+        </span>
+        <span className="sm:hidden">
+          {count > 1 ? `cURL + Resp (${count})` : 'cURL + Resp'}
+        </span>
       </button>
 
       {/* Copy All cURLs */}
@@ -193,7 +199,7 @@ export default function SelectionActionBar({
           )
         }
         disabled={busy !== null}
-        className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-[#e6edf3] border border-[#30363d] font-medium transition-colors disabled:opacity-60"
+        className="inline-flex items-center gap-1.5 h-7 px-2 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-[#e6edf3] border border-[#30363d] font-medium transition-colors disabled:opacity-60"
         title="Copy cURL command(s) only (⌘C / Ctrl+C)"
       >
         {busy === 'curl' ? (
@@ -201,7 +207,8 @@ export default function SelectionActionBar({
         ) : (
           <Terminal className="w-3.5 h-3.5 text-sky-400" />
         )}
-        <span>{count > 1 ? `Copy cURLs (${count})` : 'Copy cURL'}</span>
+        <span className="hidden md:inline">{count > 1 ? `Copy cURLs (${count})` : 'Copy cURL'}</span>
+        <span className="md:hidden">cURL</span>
       </button>
 
       {/* Copy All Responses */}
@@ -215,7 +222,7 @@ export default function SelectionActionBar({
           )
         }
         disabled={busy !== null}
-        className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-[#e6edf3] border border-[#30363d] font-medium transition-colors disabled:opacity-60"
+        className="inline-flex items-center gap-1.5 h-7 px-2 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-[#e6edf3] border border-[#30363d] font-medium transition-colors disabled:opacity-60"
         title="Fetch and copy response JSON only"
       >
         {busy === 'response' ? (
@@ -223,17 +230,20 @@ export default function SelectionActionBar({
         ) : (
           <Braces className="w-3.5 h-3.5 text-emerald-400" />
         )}
-        <span>{count > 1 ? `Copy Responses (${count})` : 'Copy Response'}</span>
+        <span className="hidden md:inline">
+          {count > 1 ? `Copy Responses (${count})` : 'Copy Response'}
+        </span>
+        <span className="md:hidden">Resp</span>
       </button>
 
       {/* 預覽即將複製的批次內容 */}
       <button
         onClick={() => onOpenPreview('markdown')}
-        className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-slate-200 border border-[#30363d] font-medium transition-colors"
+        className="inline-flex items-center gap-1 h-7 px-2 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-slate-200 border border-[#30363d] font-medium transition-colors"
         title="Inspect batch copy output before copying"
       >
         <Eye className="w-3.5 h-3.5 text-violet-300" />
-        <span>Preview</span>
+        <span className="hidden sm:inline">Preview</span>
       </button>
 
       {/* Export 下拉選單 */}
@@ -241,19 +251,20 @@ export default function SelectionActionBar({
         <button
           onClick={() => setExportOpen((prev) => !prev)}
           disabled={busy !== null}
-          className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-slate-200 border border-[#30363d] font-medium transition-colors disabled:opacity-60"
+          className="inline-flex items-center gap-1 h-7 px-2 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-slate-200 border border-[#30363d] font-medium transition-colors disabled:opacity-60"
+          title="Export or download selected requests"
         >
           {busy === 'export' ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
           ) : (
             <Download className="w-3.5 h-3.5 text-amber-400" />
           )}
-          <span>Export</span>
-          <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+          <span className="hidden sm:inline">Export</span>
+          <ChevronDown className="w-3 h-3 text-slate-400" />
         </button>
 
         {exportOpen && (
-          <div className="absolute left-0 top-full mt-1.5 w-64 bg-[#1c2128] border border-[#30363d] rounded-xl shadow-2xl py-1.5 z-50">
+          <div className="absolute right-0 sm:left-0 sm:right-auto top-full mt-1.5 w-64 bg-[#1c2128] border border-[#30363d] rounded-xl shadow-2xl py-1.5 z-50">
             <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               Click to copy · Icon to download
             </div>
@@ -285,11 +296,11 @@ export default function SelectionActionBar({
       {/* 清除選取 */}
       <button
         onClick={onClearSelection}
-        className="ml-auto inline-flex items-center gap-1 h-7 px-2 rounded-lg text-slate-300 hover:text-white hover:bg-[#21262d] transition-colors"
+        className="ml-auto inline-flex items-center gap-1 h-7 px-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-[#21262d] transition-colors"
         title="Clear selection (Esc)"
       >
         <X className="w-3.5 h-3.5" />
-        <span>Clear</span>
+        <span className="hidden lg:inline">Clear</span>
       </button>
     </div>
   )

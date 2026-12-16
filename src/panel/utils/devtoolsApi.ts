@@ -25,6 +25,11 @@ interface DevToolsNetworkEvent {
   removeListener: (listener: (request: DevToolsNetworkRequest) => void) => void
 }
 
+interface DevToolsNavigatedEvent {
+  addListener: (listener: (url: string) => void) => void
+  removeListener: (listener: (url: string) => void) => void
+}
+
 export interface DevToolsNamespace {
   panels?: {
     create: (
@@ -36,6 +41,7 @@ export interface DevToolsNamespace {
   }
   network?: {
     onRequestFinished: DevToolsNetworkEvent
+    onNavigated?: DevToolsNavigatedEvent
   }
 }
 

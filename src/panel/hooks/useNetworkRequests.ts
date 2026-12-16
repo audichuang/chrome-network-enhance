@@ -9,10 +9,21 @@ import {
 
 let requestIdCounter = 0
 
-export function useNetworkRequests() {
+export function useNetworkRequests(options?: { onAutoClear?: () => void }) {
   const [requests, setRequests] = useState<NetworkRequest[]>([])
   const [isRecording, setIsRecording] = useState(true)
+  const [preserveLog, setPreserveLog] = useState(false)
   const isRecordingRef = useRef(isRecording)
+  const preserveLogRef = useRef(preserveLog)
+  const onAutoClearRef = useRef(options?.onAutoClear)
+
+  useEffect(() => {
+    onAutoClearRef.current = options?.onAutoClear
+  }, [options?.onAutoClear])
+
+  useEffect(() => {
+    preserveLogRef.current = preserveLog
+  }, [preserveLog])
 
   // 用於暫存原生的 DevTools Network Request 引用，以便後續點擊時懶載入 response body
   const requestRefs = useRef<Map<string, DevToolsNetworkRequest>>(new Map())
@@ -167,10 +178,25 @@ export function useNetworkRequests() {
     }
 
     const networkEvent = api.devtools.network.onRequestFinished
+    const navigatedEvent = api.devtools.network.onNavigated
+
+    const handleNavigated = () => {
+      // 未開啟 Preserve log 時，換頁自動清空舊請求（貼近原生 DevTools Network）
+      if (preserveLogRef.current) return
+      clearUpdateTimer()
+      pendingRequestsRef.current = []
+      requestRefs.current.clear()
+      inflightBodyRequestsRef.current.clear()
+      setRequests([])
+      onAutoClearRef.current?.()
+    }
+
     networkEvent.addListener(handleRequestFinished)
+    navigatedEvent?.addListener(handleNavigated)
 
     return () => {
       networkEvent.removeListener(handleRequestFinished)
+      navigatedEvent?.removeListener(handleNavigated)
       clearUpdateTimer()
     }
   }, [])
@@ -229,5 +255,17 @@ export function useNetworkRequests() {
     setIsRecording((prev) => !prev)
   }, [])
 
-  return { requests, clearRequests, isRecording, toggleRecording, fetchResponseBody }
+  const togglePreserveLog = useCallback(() => {
+    setPreserveLog((prev) => !prev)
+  }, [])
+
+  return {
+    requests,
+    clearRequests,
+    isRecording,
+    toggleRecording,
+    preserveLog,
+    togglePreserveLog,
+    fetchResponseBody,
+  }
 }

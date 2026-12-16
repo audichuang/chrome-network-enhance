@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo, useEffect, useRef, useDeferredValue } from 'react'
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
 import { Toaster, toast } from 'sonner'
-import { FilterState, NetworkRequest } from '../types'
+import { FilterState, LayoutMode, NetworkRequest, SortField } from '../types'
 import { useNetworkRequests } from './hooks/useNetworkRequests'
 import { useSelection } from './hooks/useSelection'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
@@ -11,6 +11,7 @@ import {
   generateAllCurls,
   generateCurl,
 } from './utils/copyUtils'
+import { filterAndSortRequests, parseSearchQuery } from './utils/filterRequests'
 import FilterBar from './components/FilterBar'
 import SelectionActionBar from './components/SelectionActionBar'
 import BatchPreviewModal, { BatchFormatKey } from './components/BatchPreviewModal'
@@ -18,8 +19,10 @@ import RequestTable from './components/RequestTable'
 import DetailPanel from './components/DetailPanel'
 import ContextMenu from './components/ContextMenu'
 
+/** 寬度低於此閾值（例如 DevTools 停靠在螢幕右側）自動切換為上下分割 */
+const NARROW_BREAKPOINT_PX = 760
+
 function App() {
-  const { requests, clearRequests, isRecording, toggleRecording, fetchResponseBody } = useNetworkRequests()
   const { selectedIds, handleSelect, clearSelection, selectAll } = useSelection()
   const [filter, setFilter] = useState<FilterState>({
     search: '',
@@ -27,46 +30,82 @@ function App() {
     methodFilter: 'all',
     resourceType: 'fetch',
   })
+  const [sortBy, setSortBy] = useState<SortField>('order')
+  const [layoutMode, setLayoutMode] = useState<LayoutMode>('auto')
+  const [detailMaximized, setDetailMaximized] = useState(false)
+  const [containerWidth, setContainerWidth] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1024
+  )
   const deferredSearch = useDeferredValue(filter.search)
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
   const [previewFormat, setPreviewFormat] = useState<BatchFormatKey | null>(null)
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [detailRequestId, setDetailRequestId] = useState<string | null>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
 
-  const { defaultLayout, onLayoutChanged } = useDefaultLayout({
-    id: 'network-enhance-split-v2',
+  const handleAutoClear = useCallback(() => {
+    clearSelection()
+    setDetailRequestId(null)
+    setDetailMaximized(false)
+    setFocusedId(null)
+    setPreviewFormat(null)
+  }, [clearSelection])
+
+  const {
+    requests,
+    clearRequests,
+    isRecording,
+    toggleRecording,
+    preserveLog,
+    togglePreserveLog,
+    fetchResponseBody,
+  } = useNetworkRequests({ onAutoClear: handleAutoClear })
+
+  // 監聽面板容器寬度，在窄畫面（如 Dock to Right）自動切換上下分割
+  useEffect(() => {
+    const el = rootRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width
+      if (width && width > 0) {
+        setContainerWidth(width)
+      }
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  const effectiveOrientation: 'horizontal' | 'vertical' =
+    layoutMode === 'auto'
+      ? containerWidth < NARROW_BREAKPOINT_PX
+        ? 'vertical'
+        : 'horizontal'
+      : layoutMode
+
+  const horizontalLayout = useDefaultLayout({
+    id: 'network-enhance-split-h-v22',
     panelIds: ['request-list', 'detail-panel'],
   })
 
-  const filteredRequests = useMemo(() => {
-    const query = deferredSearch.trim().toLowerCase()
-    return requests.filter((req) => {
-      if (query && !req.url.toLowerCase().includes(query) && !req.method.toLowerCase().includes(query)) {
-        return false
-      }
-      if (filter.statusFilter !== 'all') {
-        const statusRange = parseInt(filter.statusFilter[0], 10)
-        if (Math.floor(req.status / 100) !== statusRange) {
-          return false
-        }
-      }
-      if (filter.methodFilter !== 'all' && req.method !== filter.methodFilter) {
-        return false
-      }
-      if (filter.resourceType !== 'all') {
-        const resourceType = req.resourceType?.toLowerCase() || ''
-        if (filter.resourceType === 'fetch') {
-          if (!['xhr', 'fetch'].includes(resourceType) && !req.mimeType.includes('json')) {
-            return false
-          }
-        } else if (resourceType !== filter.resourceType) {
-          return false
-        }
-      }
-      return true
-    })
-  }, [requests, deferredSearch, filter.statusFilter, filter.methodFilter, filter.resourceType])
+  const verticalLayout = useDefaultLayout({
+    id: 'network-enhance-split-v-v22',
+    panelIds: ['request-list', 'detail-panel'],
+  })
+
+  const activeSplitLayout = effectiveOrientation === 'horizontal' ? horizontalLayout : verticalLayout
+
+  const deferredFilter = useMemo(
+    () => ({ ...filter, search: deferredSearch }),
+    [filter, deferredSearch]
+  )
+
+  const filteredRequests = useMemo(
+    () => filterAndSortRequests(requests, deferredFilter, sortBy),
+    [requests, deferredFilter, sortBy]
+  )
+
+  const highlightTerm = useMemo(() => parseSearchQuery(deferredSearch).highlightTerm, [deferredSearch])
 
   const filteredIds = useMemo(() => filteredRequests.map((r) => r.id), [filteredRequests])
 
@@ -127,6 +166,15 @@ function App() {
 
   const handleCloseDetail = useCallback(() => {
     setDetailRequestId(null)
+    setDetailMaximized(false)
+  }, [])
+
+  const handleCycleLayoutMode = useCallback(() => {
+    setLayoutMode((prev) => {
+      if (prev === 'auto') return 'horizontal'
+      if (prev === 'horizontal') return 'vertical'
+      return 'auto'
+    })
   }, [])
 
   const handleRowClick = useCallback(
@@ -157,11 +205,13 @@ function App() {
 
   const handleExpandToggle = useCallback((id: string | null) => {
     setDetailRequestId(id)
+    if (!id) setDetailMaximized(false)
   }, [])
 
   const handleClearSelection = useCallback(() => {
     clearSelection()
     setDetailRequestId(null)
+    setDetailMaximized(false)
   }, [clearSelection])
 
   const handleFocusSearch = useCallback(() => {
@@ -236,7 +286,9 @@ function App() {
       selectedIds={selectedIds}
       focusedId={focusedId}
       activeDetailId={detailRequestId}
-      searchTerm={deferredSearch}
+      searchTerm={highlightTerm}
+      sortBy={sortBy}
+      onSortChange={setSortBy}
       onSelect={handleRowClick}
       onContextSelect={handleContextSelect}
       onSelectAll={handleSelectAll}
@@ -250,19 +302,36 @@ function App() {
     />
   )
 
+  const detailNode = detailRequest ? (
+    <DetailPanel
+      request={detailRequest}
+      isMaximized={detailMaximized}
+      onToggleMaximize={() => setDetailMaximized((prev) => !prev)}
+      onClose={handleCloseDetail}
+      onNotify={notify}
+    />
+  ) : null
+
   return (
-    <div className="flex flex-col h-full bg-[#0d1117] text-[#e6edf3]" onClick={closeContextMenu}>
+    <div
+      ref={rootRef}
+      className="flex flex-col h-full bg-[#0d1117] text-[#e6edf3]"
+      onClick={closeContextMenu}
+    >
       <FilterBar
         filter={filter}
         onFilterChange={setFilter}
         onClear={() => {
           clearRequests()
-          setDetailRequestId(null)
-          clearSelection()
-          setFocusedId(null)
+          handleAutoClear()
         }}
         isRecording={isRecording}
         onToggleRecording={toggleRecording}
+        preserveLog={preserveLog}
+        onTogglePreserveLog={togglePreserveLog}
+        layoutMode={layoutMode}
+        effectiveOrientation={effectiveOrientation}
+        onCycleLayoutMode={handleCycleLayoutMode}
         totalCount={requests.length}
         filteredCount={filteredRequests.length}
         searchInputRef={searchInputRef}
@@ -278,24 +347,41 @@ function App() {
 
       <div className="flex-1 min-h-0 min-w-0">
         {detailRequest ? (
-          <Group
-            orientation="horizontal"
-            defaultLayout={defaultLayout}
-            onLayoutChanged={onLayoutChanged}
-            className="h-full"
-          >
-            <Panel id="request-list" defaultSize="42%" minSize="280px" className="min-w-0">
-              {tableNode}
-            </Panel>
-            <Separator className="w-1 bg-[#21262d] hover:bg-sky-400/80 data-[separator=active]:bg-sky-400 transition-colors cursor-col-resize" />
-            <Panel id="detail-panel" defaultSize="58%" minSize="320px" className="min-w-0">
-              <DetailPanel
-                request={detailRequest}
-                onClose={handleCloseDetail}
-                onNotify={notify}
+          detailMaximized ? (
+            detailNode
+          ) : (
+            <Group
+              key={effectiveOrientation}
+              orientation={effectiveOrientation}
+              defaultLayout={activeSplitLayout.defaultLayout}
+              onLayoutChanged={activeSplitLayout.onLayoutChanged}
+              className="h-full"
+            >
+              <Panel
+                id="request-list"
+                defaultSize={effectiveOrientation === 'horizontal' ? '42%' : '40%'}
+                minSize="20%"
+                className="min-w-0 min-h-0"
+              >
+                {tableNode}
+              </Panel>
+              <Separator
+                className={
+                  effectiveOrientation === 'horizontal'
+                    ? 'w-1 bg-[#21262d] hover:bg-sky-400/80 data-[separator=active]:bg-sky-400 transition-colors cursor-col-resize'
+                    : 'h-1 bg-[#21262d] hover:bg-sky-400/80 data-[separator=active]:bg-sky-400 transition-colors cursor-row-resize'
+                }
               />
-            </Panel>
-          </Group>
+              <Panel
+                id="detail-panel"
+                defaultSize={effectiveOrientation === 'horizontal' ? '58%' : '60%'}
+                minSize="25%"
+                className="min-w-0 min-h-0"
+              >
+                {detailNode}
+              </Panel>
+            </Group>
+          )
         ) : (
           tableNode
         )}

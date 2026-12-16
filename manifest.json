@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Network Enhance",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Enhanced network request inspection for Chrome, Firefox, and Zen Browser DevTools",
   "icons": {
     "16": "icons/icon16.png",
