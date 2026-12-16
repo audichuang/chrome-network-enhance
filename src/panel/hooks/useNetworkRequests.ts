@@ -46,7 +46,75 @@ export function useNetworkRequests() {
   useEffect(() => {
     const api = resolveDevToolsApi()
     if (!api?.devtools.network) {
-      console.warn('DevTools Network API not available')
+      if (import.meta.env.DEV) {
+        // 僅於本機 Vite 開發預覽模式注入模擬資料，正式建置會被 tree-shake 移除
+        setRequests([
+          {
+            id: 'demo-1',
+            url: 'https://api.example.com/v2/users?page=1&limit=20',
+            method: 'GET',
+            status: 200,
+            statusText: 'OK',
+            time: 142,
+            size: 1840,
+            mimeType: 'application/json; charset=utf-8',
+            resourceType: 'fetch',
+            requestHeaders: [
+              { name: 'Accept', value: 'application/json' },
+              { name: 'Authorization', value: 'Bearer demo-token' },
+            ],
+            responseHeaders: [
+              { name: 'content-type', value: 'application/json; charset=utf-8' },
+              { name: 'cache-control', value: 'no-cache' },
+            ],
+            requestBody: null,
+            responseBody: JSON.stringify({
+              ok: true,
+              total: 2,
+              items: [
+                { id: 101, name: 'Alice Lin', role: 'admin', active: true },
+                { id: 102, name: 'Bob Chen', role: 'editor', active: false },
+              ],
+            }),
+            startedDateTime: new Date().toISOString(),
+            serverIPAddress: '104.21.10.1',
+          },
+          {
+            id: 'demo-2',
+            url: 'https://api.example.com/v2/orders',
+            method: 'POST',
+            status: 201,
+            statusText: 'Created',
+            time: 268,
+            size: 620,
+            mimeType: 'application/json',
+            resourceType: 'fetch',
+            requestHeaders: [{ name: 'Content-Type', value: 'application/json' }],
+            responseHeaders: [{ name: 'content-type', value: 'application/json' }],
+            requestBody: JSON.stringify({ sku: 'SN-2026', qty: 3 }),
+            responseBody: JSON.stringify({ orderId: 'ORD-9981', status: 'confirmed', amount: 1290 }),
+            startedDateTime: new Date().toISOString(),
+          },
+          {
+            id: 'demo-3',
+            url: 'https://api.example.com/v2/sessions/current',
+            method: 'DELETE',
+            status: 404,
+            statusText: 'Not Found',
+            time: 85,
+            size: 192,
+            mimeType: 'application/json',
+            resourceType: 'xhr',
+            requestHeaders: [{ name: 'X-Requested-With', value: 'XMLHttpRequest' }],
+            responseHeaders: [{ name: 'content-type', value: 'application/json' }],
+            requestBody: null,
+            responseBody: JSON.stringify({ error: 'SESSION_NOT_FOUND', message: 'Session expired' }),
+            startedDateTime: new Date().toISOString(),
+          },
+        ])
+      } else {
+        console.warn('DevTools Network API not available')
+      }
       return
     }
     isPromiseBasedRef.current = api.isPromiseBased

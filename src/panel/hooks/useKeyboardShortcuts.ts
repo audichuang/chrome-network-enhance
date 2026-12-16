@@ -10,6 +10,8 @@ interface KeyboardShortcutsOptions {
   onSelectAll: () => void
   onClearSelection: () => void
   onSelect: (id: string, allIds: string[], event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }) => void
+  onFocusSearch: () => void
+  onCopySelectedCurls: () => void
 }
 
 export function useKeyboardShortcuts(options: KeyboardShortcutsOptions) {
@@ -21,12 +23,12 @@ export function useKeyboardShortcuts(options: KeyboardShortcutsOptions) {
   })
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    // 忽略在 input/select 元素中的事件
     const target = e.target as HTMLElement
-    if (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA') {
-      // 但 Escape 仍然生效
-      if (e.key !== 'Escape') return
-    }
+    const inInput =
+      target.tagName === 'INPUT' ||
+      target.tagName === 'SELECT' ||
+      target.tagName === 'TEXTAREA' ||
+      target.isContentEditable
 
     const {
       filteredIds,
@@ -38,7 +40,30 @@ export function useKeyboardShortcuts(options: KeyboardShortcutsOptions) {
       onSelectAll,
       onClearSelection,
       onSelect,
+      onFocusSearch,
+      onCopySelectedCurls,
     } = optionsRef.current
+
+    // Cmd/Ctrl + K 在任何地方都可快速聚焦搜尋框
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault()
+      onFocusSearch()
+      return
+    }
+
+    if (inInput) {
+      if (e.key === 'Escape') {
+        target.blur()
+      }
+      return
+    }
+
+    // 單按 / 快速聚焦搜尋框
+    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault()
+      onFocusSearch()
+      return
+    }
 
     switch (e.key) {
       case 'a':
@@ -46,6 +71,15 @@ export function useKeyboardShortcuts(options: KeyboardShortcutsOptions) {
         if (e.ctrlKey || e.metaKey) {
           e.preventDefault()
           onSelectAll()
+        }
+        break
+
+      case 'c':
+      case 'C':
+        // 無選取文字時，Cmd/Ctrl + C 直接複製已選請求的 cURL
+        if ((e.ctrlKey || e.metaKey) && selectedIds.size > 0 && !window.getSelection()?.toString()) {
+          e.preventDefault()
+          onCopySelectedCurls()
         }
         break
 

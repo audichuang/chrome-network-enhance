@@ -1,8 +1,20 @@
 import { useRef, useEffect, useState } from 'react'
+import {
+  Terminal,
+  Braces,
+  Send,
+  ListTree,
+  Package,
+  Server,
+  FileJson,
+  FileCode2,
+  XCircle,
+  Download,
+} from 'lucide-react'
 import { NetworkRequest } from '../../types'
 import { formatJson } from '../utils/formatters'
 import {
-  generateCurl,
+  generateAllCurls,
   generatePostmanCollection,
   generateMockoonEnvironment,
   generateMarkdownTable,
@@ -10,15 +22,16 @@ import {
   formatHeaders,
   formatResponsesAsJson,
   copyToClipboard,
+  downloadTextFile,
 } from '../utils/copyUtils'
 
 interface ContextMenuProps {
   x: number
   y: number
   selectedRequests: NetworkRequest[]
-  fetchResponseBody: (id: string) => Promise<string | null>
+  ensureBodies: (reqs: NetworkRequest[]) => Promise<NetworkRequest[]>
   onClose: () => void
-  onToast: (message: string, type?: 'success' | 'error') => void
+  onNotify: (message: string, type?: 'success' | 'error') => void
   onClearSelection: () => void
 }
 
@@ -26,9 +39,9 @@ export default function ContextMenu({
   x,
   y,
   selectedRequests,
-  fetchResponseBody,
+  ensureBodies,
   onClose,
-  onToast,
+  onNotify,
   onClearSelection,
 }: ContextMenuProps) {
   const count = selectedRequests.length
@@ -46,26 +59,13 @@ export default function ContextMenu({
     let left = x
     let top = y
     if (top + rect.height > vh) {
-      top = Math.max(0, y - rect.height)
+      top = Math.max(4, y - rect.height)
     }
     if (left + rect.width > vw) {
-      left = Math.max(0, vw - rect.width - 4)
+      left = Math.max(4, vw - rect.width - 4)
     }
     setAdjustedPos({ left, top })
   }, [x, y])
-
-  // 獲取含有完整 response body 的 NetworkRequest 列表
-  const getRequestsWithBodies = async (reqs: NetworkRequest[]): Promise<NetworkRequest[]> => {
-    return Promise.all(
-      reqs.map(async (req) => {
-        if (req.responseBody !== null) {
-          return req
-        }
-        const body = await fetchResponseBody(req.id)
-        return { ...req, responseBody: body }
-      })
-    )
-  }
 
   const handleAction = async (
     action: (reqs: NetworkRequest[]) => string | Promise<string>,
@@ -73,53 +73,165 @@ export default function ContextMenu({
     requiresBody?: boolean
   ) => {
     try {
-      const filledRequests = requiresBody
-        ? await getRequestsWithBodies(selectedRequests)
-        : selectedRequests
+      const filledRequests = requiresBody ? await ensureBodies(selectedRequests) : selectedRequests
       const text = await action(filledRequests)
       await copyToClipboard(text)
-      onToast(successMessage, 'success')
+      onNotify(successMessage, 'success')
     } catch (err) {
       console.error('Copy failed:', err)
-      onToast('Copy failed — check clipboard permission', 'error')
+      onNotify('Copy failed — check clipboard permission', 'error')
     }
     onClose()
   }
 
-  const menuStyle: React.CSSProperties = {
-    position: 'fixed',
-    left: adjustedPos.left,
-    top: adjustedPos.top,
-    zIndex: 1000,
+  const handleDownload = async (
+    action: (reqs: NetworkRequest[]) => string,
+    filename: string,
+    mimeType: string,
+    requiresBody?: boolean
+  ) => {
+    try {
+      const filledRequests = requiresBody ? await ensureBodies(selectedRequests) : selectedRequests
+      downloadTextFile(action(filledRequests), filename, mimeType)
+      onNotify(`Downloaded ${filename}`, 'success')
+    } catch (err) {
+      console.error('Download failed:', err)
+      onNotify('Download failed', 'error')
+    }
+    onClose()
   }
 
   return (
     <div
       ref={menuRef}
-      style={menuStyle}
-      className="bg-[#2d2d2d] border border-gray-600 rounded shadow-lg py-1 min-w-[200px]"
+      style={{ position: 'fixed', left: adjustedPos.left, top: adjustedPos.top, zIndex: 1000 }}
+      className="bg-[#242429] border border-zinc-700/90 rounded-lg shadow-2xl py-1 min-w-[230px]"
       onClick={(e) => e.stopPropagation()}
     >
-      {single && (
+      {count >= 1 && (
         <>
           <MenuItem
-            label="Copy as cURL"
-            onClick={() => handleAction(async (reqs) => generateCurl(reqs[0]), 'cURL copied!')}
-          />
-          <MenuItem
-            label="Copy Response"
-            onClick={() => handleAction(async (reqs) => formatJson(reqs[0].responseBody || ''), 'Response copied!', true)}
-          />
-          <MenuItem
-            label="Copy Request Body"
-            onClick={() => handleAction(async (reqs) => formatJson(reqs[0].requestBody || ''), 'Request body copied!')}
-          />
-          <MenuItem
-            label="Copy Headers"
+            icon={<Terminal className="w-3.5 h-3.5 text-sky-400" />}
+            label={single ? 'Copy as cURL' : `Copy All cURLs (${count})`}
             onClick={() =>
               handleAction(
-                async (reqs) => formatHeaders(reqs[0].requestHeaders) + '\n\n' + formatHeaders(reqs[0].responseHeaders),
-                'Headers copied!'
+                (reqs) => generateAllCurls(reqs),
+                single ? 'cURL copied!' : `Copied ${count} cURL commands!`
+              )
+            }
+          />
+          <MenuItem
+            icon={<Braces className="w-3.5 h-3.5 text-emerald-400" />}
+            label={single ? 'Copy Response' : `Copy All Responses (${count})`}
+            onClick={() =>
+              handleAction(
+                (reqs) => formatResponsesAsJson(reqs),
+                single ? 'Response copied!' : `Copied ${count} responses!`,
+                true
+              )
+            }
+          />
+          <MenuItem
+            icon={<FileCode2 className="w-3.5 h-3.5 text-violet-400" />}
+            label={`Copy cURL + Response${count > 1 ? ` (${count})` : ''}`}
+            onClick={() =>
+              handleAction(
+                (reqs) => generateMarkdownTable(reqs),
+                single ? 'cURL + Response copied!' : `Copied ${count} requests (Markdown)!`,
+                true
+              )
+            }
+          />
+
+          {single && (
+            <>
+              <Divider />
+              <MenuItem
+                icon={<Send className="w-3.5 h-3.5 text-amber-400" />}
+                label="Copy Request Body"
+                onClick={() =>
+                  handleAction(
+                    (reqs) => formatJson(reqs[0].requestBody || ''),
+                    'Request body copied!'
+                  )
+                }
+              />
+              <MenuItem
+                icon={<ListTree className="w-3.5 h-3.5 text-zinc-400" />}
+                label="Copy Headers"
+                onClick={() =>
+                  handleAction(
+                    (reqs) =>
+                      formatHeaders(reqs[0].requestHeaders) +
+                      '\n\n' +
+                      formatHeaders(reqs[0].responseHeaders),
+                    'Headers copied!'
+                  )
+                }
+              />
+            </>
+          )}
+
+          <Divider />
+          <MenuItem
+            icon={<Package className="w-3.5 h-3.5 text-orange-400" />}
+            label={`Export to Postman${count > 1 ? ` (${count})` : ''}`}
+            onClick={() =>
+              handleAction((reqs) => generatePostmanCollection(reqs), 'Postman collection copied!')
+            }
+            trailingAction={
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  void handleDownload(
+                    generatePostmanCollection,
+                    'network-enhance-postman.json',
+                    'application/json;charset=utf-8'
+                  )
+                }}
+                className="p-1 text-zinc-400 hover:text-amber-300 rounded hover:bg-zinc-700"
+                title="Download Postman JSON"
+              >
+                <Download className="w-3 h-3" />
+              </button>
+            }
+          />
+          <MenuItem
+            icon={<Server className="w-3.5 h-3.5 text-teal-400" />}
+            label={`Export to Mockoon${count > 1 ? ` (${count})` : ''}`}
+            onClick={() =>
+              handleAction(
+                (reqs) => generateMockoonEnvironment(reqs),
+                'Mockoon environment copied!',
+                true
+              )
+            }
+            trailingAction={
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  void handleDownload(
+                    generateMockoonEnvironment,
+                    'network-enhance-mockoon.json',
+                    'application/json;charset=utf-8',
+                    true
+                  )
+                }}
+                className="p-1 text-zinc-400 hover:text-amber-300 rounded hover:bg-zinc-700"
+                title="Download Mockoon JSON"
+              >
+                <Download className="w-3 h-3" />
+              </button>
+            }
+          />
+          <MenuItem
+            icon={<FileJson className="w-3.5 h-3.5 text-cyan-400" />}
+            label={`Copy for API Mock${count > 1 ? ` (${count})` : ''}`}
+            onClick={() =>
+              handleAction(
+                (reqs) => generateApiMockExport(reqs),
+                'API Mock JSON copied!',
+                true
               )
             }
           />
@@ -127,43 +239,8 @@ export default function ContextMenu({
         </>
       )}
 
-      {count >= 1 && (
-        <>
-          <MenuItem
-            label={`Export to Postman${count > 1 ? ` (${count})` : ''}`}
-            onClick={() =>
-              handleAction(async (reqs) => generatePostmanCollection(reqs), 'Postman collection copied!')
-            }
-          />
-          <MenuItem
-            label={`Export to Mockoon${count > 1 ? ` (${count})` : ''}`}
-            onClick={() =>
-              handleAction(async (reqs) => generateMockoonEnvironment(reqs), 'Mockoon environment copied!', true)
-            }
-          />
-          <MenuItem
-            label={`Copy for API Mock${count > 1 ? ` (${count})` : ''}`}
-            onClick={() =>
-              handleAction(async (reqs) => generateApiMockExport(reqs), 'API Mock JSON copied!', true)
-            }
-          />
-          <MenuItem
-            label={`Copy as Markdown Table${count > 1 ? ` (${count})` : ''}`}
-            onClick={() => handleAction(async (reqs) => generateMarkdownTable(reqs), 'Markdown copied!', true)}
-          />
-          {count > 1 && (
-            <MenuItem
-              label={`Copy All Responses (${count})`}
-              onClick={() =>
-                handleAction(async (reqs) => formatResponsesAsJson(reqs), `${count} responses copied!`, true)
-              }
-            />
-          )}
-          <Divider />
-        </>
-      )}
-
       <MenuItem
+        icon={<XCircle className="w-3.5 h-3.5 text-zinc-400" />}
         label="Clear Selection"
         onClick={() => {
           onClearSelection()
@@ -174,17 +251,31 @@ export default function ContextMenu({
   )
 }
 
-function MenuItem({ label, onClick }: { label: string; onClick: () => void }) {
+function MenuItem({
+  icon,
+  label,
+  onClick,
+  trailingAction,
+}: {
+  icon: React.ReactNode
+  label: string
+  onClick: () => void
+  trailingAction?: React.ReactNode
+}) {
   return (
-    <button
-      className="w-full px-4 py-1.5 text-left text-xs hover:bg-[#094771] text-gray-200"
-      onClick={onClick}
-    >
-      {label}
-    </button>
+    <div className="flex items-center px-1.5">
+      <button
+        className="flex-1 flex items-center gap-2 px-2 py-1.5 text-left text-xs rounded-md hover:bg-sky-500/20 text-zinc-200 hover:text-white transition-colors"
+        onClick={onClick}
+      >
+        <span className="flex-shrink-0">{icon}</span>
+        <span className="truncate">{label}</span>
+      </button>
+      {trailingAction && <div className="ml-0.5 flex-shrink-0">{trailingAction}</div>}
+    </div>
   )
 }
 
 function Divider() {
-  return <div className="my-1 border-t border-gray-600" />
+  return <div className="my-1 border-t border-zinc-800" />
 }

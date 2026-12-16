@@ -1,13 +1,21 @@
-import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
-import { NetworkRequest, FilterState } from '../types'
+import { useState, useCallback, useMemo, useEffect, useRef, useDeferredValue } from 'react'
+import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
+import { Toaster, toast } from 'sonner'
+import { FilterState, NetworkRequest } from '../types'
 import { useNetworkRequests } from './hooks/useNetworkRequests'
 import { useSelection } from './hooks/useSelection'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
+import {
+  copyToClipboard,
+  formatResponsesAsJson,
+  generateAllCurls,
+  generateCurl,
+} from './utils/copyUtils'
 import FilterBar from './components/FilterBar'
+import SelectionActionBar from './components/SelectionActionBar'
 import RequestTable from './components/RequestTable'
 import DetailPanel from './components/DetailPanel'
 import ContextMenu from './components/ContextMenu'
-import Toast from './components/Toast'
 
 function App() {
   const { requests, clearRequests, isRecording, toggleRecording, fetchResponseBody } = useNetworkRequests()
@@ -18,55 +26,55 @@ function App() {
     methodFilter: 'all',
     resourceType: 'fetch',
   })
+  const deferredSearch = useDeferredValue(filter.search)
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [detailRequestId, setDetailRequestId] = useState<string | null>(null)
-  const toastTimerRef = useRef<number | null>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current !== null) {
-        clearTimeout(toastTimerRef.current)
-      }
-    }
-  }, [])
+  const { defaultLayout, onLayoutChanged } = useDefaultLayout({
+    id: 'network-enhance-split-v2',
+    panelIds: ['request-list', 'detail-panel'],
+  })
 
-  const filteredRequests = useMemo(() => requests.filter((req) => {
-    if (filter.search && !req.url.toLowerCase().includes(filter.search.toLowerCase())) {
-      return false
-    }
-    if (filter.statusFilter !== 'all') {
-      const statusRange = parseInt(filter.statusFilter[0])
-      if (Math.floor(req.status / 100) !== statusRange) {
+  const filteredRequests = useMemo(() => {
+    const query = deferredSearch.trim().toLowerCase()
+    return requests.filter((req) => {
+      if (query && !req.url.toLowerCase().includes(query) && !req.method.toLowerCase().includes(query)) {
         return false
       }
-    }
-    if (filter.methodFilter !== 'all' && req.method !== filter.methodFilter) {
-      return false
-    }
-    if (filter.resourceType !== 'all') {
-      const resourceType = req.resourceType?.toLowerCase() || ''
-      if (filter.resourceType === 'fetch') {
-        if (!['xhr', 'fetch'].includes(resourceType) && !req.mimeType.includes('json')) {
+      if (filter.statusFilter !== 'all') {
+        const statusRange = parseInt(filter.statusFilter[0], 10)
+        if (Math.floor(req.status / 100) !== statusRange) {
           return false
         }
-      } else if (resourceType !== filter.resourceType) {
+      }
+      if (filter.methodFilter !== 'all' && req.method !== filter.methodFilter) {
         return false
       }
-    }
-    return true
-  }), [requests, filter])
+      if (filter.resourceType !== 'all') {
+        const resourceType = req.resourceType?.toLowerCase() || ''
+        if (filter.resourceType === 'fetch') {
+          if (!['xhr', 'fetch'].includes(resourceType) && !req.mimeType.includes('json')) {
+            return false
+          }
+        } else if (resourceType !== filter.resourceType) {
+          return false
+        }
+      }
+      return true
+    })
+  }, [requests, deferredSearch, filter.statusFilter, filter.methodFilter, filter.resourceType])
 
   const filteredIds = useMemo(() => filteredRequests.map((r) => r.id), [filteredRequests])
 
-  const selectedRequests = useMemo(() =>
-    filteredRequests.filter((req) => selectedIds.has(req.id)),
+  const selectedRequests = useMemo(
+    () => filteredRequests.filter((req) => selectedIds.has(req.id)),
     [filteredRequests, selectedIds]
   )
 
-  const detailRequest = useMemo(() =>
-    detailRequestId ? requests.find((r) => r.id === detailRequestId) || null : null,
+  const detailRequest = useMemo(
+    () => (detailRequestId ? requests.find((r) => r.id === detailRequestId) || null : null),
     [requests, detailRequestId]
   )
 
@@ -75,10 +83,32 @@ function App() {
     if (detailRequestId) {
       const req = requests.find((r) => r.id === detailRequestId)
       if (req && req.responseBody === null) {
-        fetchResponseBody(detailRequestId)
+        void fetchResponseBody(detailRequestId)
       }
     }
   }, [detailRequestId, requests, fetchResponseBody])
+
+  const notify = useCallback((message: string, type: 'success' | 'error' = 'success') => {
+    if (type === 'error') {
+      toast.error(message)
+    } else {
+      toast.success(message)
+    }
+  }, [])
+
+  // 並行補齊尚未載入的 response body，供批次操作與快速複製共用
+  const ensureBodies = useCallback(
+    async (reqs: NetworkRequest[]): Promise<NetworkRequest[]> => {
+      return Promise.all(
+        reqs.map(async (req) => {
+          if (req.responseBody !== null) return req
+          const body = await fetchResponseBody(req.id)
+          return { ...req, responseBody: body }
+        })
+      )
+    },
+    [fetchResponseBody]
+  )
 
   const handleSelectAll = useCallback(() => {
     selectAll(filteredIds)
@@ -86,8 +116,6 @@ function App() {
 
   const handleContextMenu = useCallback((e: React.MouseEvent) => {
     e.preventDefault()
-    // 選單一律彈出；RequestTable 會在右擊未選列時先 onContextSelect 補上選取，
-    // 因此到此處時必有至少一個選取項可供操作。
     setContextMenu({ x: e.clientX, y: e.clientY })
   }, [])
 
@@ -95,37 +123,31 @@ function App() {
     setContextMenu(null)
   }, [])
 
-  const showToast = useCallback((message: string, type: 'success' | 'error' = 'success') => {
-    setToast({ message, type })
-    if (toastTimerRef.current !== null) {
-      clearTimeout(toastTimerRef.current)
-    }
-    toastTimerRef.current = window.setTimeout(() => {
-      setToast(null)
-      toastTimerRef.current = null
-    }, 2000)
-  }, [])
-
   const handleCloseDetail = useCallback(() => {
     setDetailRequestId(null)
   }, [])
 
-  const handleRowClick = useCallback((id: string, allIds: string[], event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }) => {
-    handleSelect(id, allIds, event)
-    setFocusedId(id)
-    // 單擊時只有非多選才開啟詳情面板
-    if (!event.shiftKey && !event.ctrlKey && !event.metaKey) {
-      setDetailRequestId(id)
-    }
-  }, [handleSelect])
+  const handleRowClick = useCallback(
+    (id: string, allIds: string[], event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }) => {
+      handleSelect(id, allIds, event)
+      setFocusedId(id)
+      // 單擊時只有非多選才開啟詳情面板
+      if (!event.shiftKey && !event.ctrlKey && !event.metaKey) {
+        setDetailRequestId(id)
+      }
+    },
+    [handleSelect]
+  )
 
-  const handleContextSelect = useCallback((id: string, allIds: string[]) => {
-    // 右鍵選取：單選該列並聚焦，但不開啟詳情面板
-    handleSelect(id, allIds, { shiftKey: false, ctrlKey: false, metaKey: false })
-    setFocusedId(id)
-  }, [handleSelect])
+  const handleContextSelect = useCallback(
+    (id: string, allIds: string[]) => {
+      // 右鍵選取：單選該列並聚焦，但不開啟詳情面板
+      handleSelect(id, allIds, { shiftKey: false, ctrlKey: false, metaKey: false })
+      setFocusedId(id)
+    },
+    [handleSelect]
+  )
 
-  // 鍵盤快捷鍵所用 callback 進行穩定化
   const handleFocusChange = useCallback((id: string | null) => {
     setFocusedId(id)
     if (id) setDetailRequestId(id)
@@ -140,7 +162,55 @@ function App() {
     setDetailRequestId(null)
   }, [clearSelection])
 
-  // 鍵盤快捷鍵
+  const handleFocusSearch = useCallback(() => {
+    searchInputRef.current?.focus()
+    searchInputRef.current?.select()
+  }, [])
+
+  const handleCopySelectedCurls = useCallback(async () => {
+    if (selectedRequests.length === 0) return
+    try {
+      await copyToClipboard(generateAllCurls(selectedRequests))
+      notify(
+        selectedRequests.length > 1
+          ? `Copied ${selectedRequests.length} cURL commands!`
+          : 'cURL copied!'
+      )
+    } catch {
+      notify('Copy failed — check clipboard permission', 'error')
+    }
+  }, [selectedRequests, notify])
+
+  const handleQuickCopyCurl = useCallback(
+    async (req: NetworkRequest) => {
+      try {
+        await copyToClipboard(generateCurl(req))
+        notify('cURL copied!')
+      } catch {
+        notify('Copy failed — check clipboard permission', 'error')
+      }
+    },
+    [notify]
+  )
+
+  const handleQuickCopyResponse = useCallback(
+    async (req: NetworkRequest) => {
+      try {
+        const [filled] = await ensureBodies([req])
+        const content = formatResponsesAsJson([filled])
+        if (!content) {
+          notify('Empty response body', 'error')
+          return
+        }
+        await copyToClipboard(content)
+        notify('Response copied!')
+      } catch {
+        notify('Copy failed — check clipboard permission', 'error')
+      }
+    },
+    [ensureBodies, notify]
+  )
+
   useKeyboardShortcuts({
     filteredIds,
     focusedId,
@@ -150,11 +220,37 @@ function App() {
     onExpandToggle: handleExpandToggle,
     onSelectAll: handleSelectAll,
     onClearSelection: handleClearSelection,
-    onSelect: handleSelect,
+    onSelect: handleRowClick,
+    onFocusSearch: handleFocusSearch,
+    onCopySelectedCurls: () => {
+      void handleCopySelectedCurls()
+    },
   })
 
+  const tableNode = (
+    <RequestTable
+      requests={filteredRequests}
+      allIds={filteredIds}
+      selectedIds={selectedIds}
+      focusedId={focusedId}
+      activeDetailId={detailRequestId}
+      searchTerm={deferredSearch}
+      showDetailColumns={!detailRequest}
+      onSelect={handleRowClick}
+      onContextSelect={handleContextSelect}
+      onSelectAll={handleSelectAll}
+      onContextMenu={handleContextMenu}
+      onQuickCopyCurl={(req) => {
+        void handleQuickCopyCurl(req)
+      }}
+      onQuickCopyResponse={(req) => {
+        void handleQuickCopyResponse(req)
+      }}
+    />
+  )
+
   return (
-    <div className="flex flex-col h-full bg-[#1e1e1e]" onClick={closeContextMenu}>
+    <div className="flex flex-col h-full bg-[#18181b] text-zinc-100" onClick={closeContextMenu}>
       <FilterBar
         filter={filter}
         onFilterChange={setFilter}
@@ -166,50 +262,68 @@ function App() {
         }}
         isRecording={isRecording}
         onToggleRecording={toggleRecording}
-        requestCount={requests.length}
-        selectedCount={selectedRequests.length}
+        totalCount={requests.length}
+        filteredCount={filteredRequests.length}
+        searchInputRef={searchInputRef}
       />
-      <div className="flex flex-1 min-h-0 min-w-0">
-        {/* 左側請求列表 */}
-        <div className={`flex-shrink-0 overflow-hidden transition-all duration-200 ${
-          detailRequest ? 'w-[40%] min-w-[280px]' : 'w-full'
-        }`}>
-          <RequestTable
-            requests={filteredRequests}
-            allIds={filteredIds}
-            selectedIds={selectedIds}
-            focusedId={focusedId}
-            searchTerm={filter.search}
-            showDetailColumns={!detailRequest}
-            onSelect={handleRowClick}
-            onContextSelect={handleContextSelect}
-            onSelectAll={handleSelectAll}
-            onContextMenu={handleContextMenu}
-          />
-        </div>
-        {/* 右側詳情面板 */}
-        {detailRequest && (
-          <div className="flex-1 min-w-0 min-h-0">
-            <DetailPanel
-              request={detailRequest}
-              onClose={handleCloseDetail}
-              onToast={showToast}
-            />
-          </div>
+
+      <SelectionActionBar
+        selectedRequests={selectedRequests}
+        ensureBodies={ensureBodies}
+        onClearSelection={clearSelection}
+        onNotify={notify}
+      />
+
+      <div className="flex-1 min-h-0 min-w-0">
+        {detailRequest ? (
+          <Group
+            orientation="horizontal"
+            defaultLayout={defaultLayout}
+            onLayoutChanged={onLayoutChanged}
+            className="h-full"
+          >
+            <Panel id="request-list" defaultSize="40%" minSize="220px" className="min-w-0">
+              {tableNode}
+            </Panel>
+            <Separator className="w-1 bg-zinc-800 hover:bg-sky-500/70 data-[separator=active]:bg-sky-500 transition-colors cursor-col-resize" />
+            <Panel id="detail-panel" defaultSize="60%" minSize="280px" className="min-w-0">
+              <DetailPanel
+                request={detailRequest}
+                onClose={handleCloseDetail}
+                onNotify={notify}
+              />
+            </Panel>
+          </Group>
+        ) : (
+          tableNode
         )}
       </div>
+
       {contextMenu && (
         <ContextMenu
           x={contextMenu.x}
           y={contextMenu.y}
           selectedRequests={selectedRequests}
-          fetchResponseBody={fetchResponseBody}
+          ensureBodies={ensureBodies}
           onClose={closeContextMenu}
-          onToast={showToast}
+          onNotify={notify}
           onClearSelection={clearSelection}
         />
       )}
-      {toast && <Toast message={toast.message} type={toast.type} />}
+
+      <Toaster
+        theme="dark"
+        position="bottom-right"
+        duration={2200}
+        toastOptions={{
+          style: {
+            background: '#242429',
+            border: '1px solid #3f3f46',
+            color: '#f4f4f5',
+            fontSize: '12px',
+          },
+        }}
+      />
     </div>
   )
 }

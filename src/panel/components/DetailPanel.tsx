@@ -1,80 +1,148 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
+import {
+  X,
+  Copy,
+  Terminal,
+  ChevronRight,
+  ChevronDown,
+  Search,
+  ChevronsUpDown,
+  ChevronsDownUp,
+  Route,
+  Loader2,
+} from 'lucide-react'
 import { NetworkRequest } from '../../types'
-import { formatJson } from '../utils/formatters'
-import { copyToClipboard } from '../utils/copyUtils'
+import {
+  formatBytes,
+  formatJson,
+  formatTime,
+  getMethodBadgeClass,
+  getStatusBadgeClass,
+} from '../utils/formatters'
+import {
+  copyToClipboard,
+  formatHeaders,
+  formatJsonPath,
+  formatNodeValue,
+  generateCurl,
+} from '../utils/copyUtils'
+import { MAX_HIGHLIGHT_LENGTH, tokenizeJson, JsonTokenType } from '../utils/jsonHighlight'
+import HighlightText from './HighlightText'
 
 interface DetailPanelProps {
   request: NetworkRequest
   onClose: () => void
-  onToast: (message: string, type?: 'success' | 'error') => void
+  onNotify: (message: string, type?: 'success' | 'error') => void
 }
 
 type TabType = 'headers' | 'payload' | 'preview' | 'response'
 
 const TABS: { key: TabType; label: string }[] = [
-  { key: 'headers', label: 'Headers' },
-  { key: 'payload', label: 'Payload' },
   { key: 'preview', label: 'Preview' },
   { key: 'response', label: 'Response' },
+  { key: 'payload', label: 'Payload' },
+  { key: 'headers', label: 'Headers' },
 ]
 
-export default function DetailPanel({ request, onClose, onToast }: DetailPanelProps) {
+export default function DetailPanel({ request, onClose, onNotify }: DetailPanelProps) {
   const [activeTab, setActiveTab] = useState<TabType>('preview')
 
-  const handleCopy = async (content: string, label: string) => {
+  const copyText = async (text: string, label: string) => {
     try {
-      await copyToClipboard(formatJson(content))
-      onToast(`${label} copied!`, 'success')
+      await copyToClipboard(text)
+      onNotify(`${label} copied!`, 'success')
     } catch (err) {
       console.error('Copy failed:', err)
-      onToast('Copy failed — check clipboard permission', 'error')
+      onNotify('Copy failed — check clipboard permission', 'error')
     }
   }
 
   return (
-    <div className="flex flex-col h-full border-l border-gray-700 bg-[#1e1e1e] min-w-0">
-      {/* Tab bar */}
-      <div className="flex items-center border-b border-gray-700 bg-[#252526] flex-shrink-0">
+    <div className="flex flex-col h-full bg-[#18181b] min-w-0">
+      {/* 頂部請求摘要列 */}
+      <div className="flex items-center gap-2 px-2.5 py-1.5 border-b border-zinc-800 bg-[#1f1f23] flex-shrink-0">
         <button
           onClick={onClose}
-          className="px-3 py-2 text-gray-400 hover:text-white hover:bg-[#3c3c3c] transition-colors"
-          title="Close"
+          className="p-1 rounded-md text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors flex-shrink-0"
+          title="Close detail panel (Esc)"
         >
-          ✕
+          <X className="w-3.5 h-3.5" />
         </button>
-        <div className="flex flex-1 overflow-x-auto">
-          {TABS.map((tab) => (
+
+        <span
+          className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold leading-none flex-shrink-0 ${getMethodBadgeClass(request.method)}`}
+        >
+          {request.method}
+        </span>
+
+        <span
+          className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-medium leading-none tabular-nums flex-shrink-0 ${getStatusBadgeClass(request.status)}`}
+        >
+          {request.status || '—'}
+        </span>
+
+        <button
+          onClick={() => copyText(request.url, 'URL')}
+          className="flex-1 min-w-0 text-left text-xs font-mono text-zinc-300 hover:text-white truncate transition-colors"
+          title={`Click to copy URL:\n${request.url}`}
+        >
+          {request.url}
+        </button>
+
+        <span className="hidden lg:inline text-[11px] font-mono text-zinc-500 tabular-nums flex-shrink-0">
+          {formatBytes(request.size)} · {formatTime(request.time)}
+        </span>
+
+        <button
+          onClick={() => copyText(generateCurl(request), 'cURL')}
+          className="inline-flex items-center gap-1 h-6 px-2 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700/80 text-[11px] font-medium transition-colors flex-shrink-0"
+          title="Copy as cURL"
+        >
+          <Terminal className="w-3 h-3 text-sky-400" />
+          <span>cURL</span>
+        </button>
+      </div>
+
+      {/* Tab 切換列 */}
+      <div className="flex items-center border-b border-zinc-800 bg-[#1b1b1f] px-2 flex-shrink-0 select-none">
+        {TABS.map((tab) => {
+          const active = activeTab === tab.key
+          const hasPayload = tab.key === 'payload' && Boolean(request.requestBody)
+          return (
             <button
               key={tab.key}
-              className={`px-4 py-2 text-xs whitespace-nowrap transition-colors border-b-2 ${
-                activeTab === tab.key
-                  ? 'text-blue-400 border-blue-400 bg-[#1e1e1e]'
-                  : 'text-gray-400 border-transparent hover:text-gray-200 hover:bg-[#2a2d2e]'
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium whitespace-nowrap border-b-2 ${
+                active
+                  ? 'text-sky-400 border-sky-400'
+                  : 'text-zinc-400 border-transparent hover:text-zinc-200'
               }`}
               onClick={() => setActiveTab(tab.key)}
             >
-              {tab.label}
+              <span>{tab.label}</span>
+              {hasPayload && <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />}
             </button>
-          ))}
-        </div>
+          )
+        })}
       </div>
 
-      {/* Tab content */}
-      <div className="flex-1 overflow-auto p-0 min-h-0">
-        {activeTab === 'headers' && <HeadersTab request={request} />}
+      {/* Tab 內容區 */}
+      <div className="flex-1 overflow-auto min-h-0">
+        {activeTab === 'headers' && <HeadersTab request={request} onCopy={copyText} />}
         {activeTab === 'payload' && (
-          <JsonTab
+          <CodeTab
             content={request.requestBody}
             emptyMessage="No request payload"
-            onCopy={() => handleCopy(request.requestBody || '', 'Payload')}
+            label="Payload"
+            onCopy={copyText}
           />
         )}
-        {activeTab === 'preview' && <PreviewTab request={request} />}
+        {activeTab === 'preview' && <PreviewTab request={request} onCopy={copyText} />}
         {activeTab === 'response' && (
-          <JsonTab
+          <CodeTab
             content={request.responseBody}
             emptyMessage="No response body"
-            onCopy={() => handleCopy(request.responseBody || '', 'Response')}
+            label="Response"
+            onCopy={copyText}
             loadable
           />
         )}
@@ -84,36 +152,130 @@ export default function DetailPanel({ request, onClose, onToast }: DetailPanelPr
 }
 
 /* ─── Headers Tab ─── */
-function HeadersTab({ request }: { request: NetworkRequest }) {
+function HeadersTab({
+  request,
+  onCopy,
+}: {
+  request: NetworkRequest
+  onCopy: (text: string, label: string) => void
+}) {
+  const [query, setQuery] = useState('')
+  const needle = query.trim().toLowerCase()
+
+  const filterHeaders = <T extends { name: string; value: string }>(list: T[]) => {
+    if (!needle) return list
+    return list.filter(
+      (h) => h.name.toLowerCase().includes(needle) || h.value.toLowerCase().includes(needle)
+    )
+  }
+
+  const respHeaders = useMemo(() => filterHeaders(request.responseHeaders), [request.responseHeaders, needle])
+  const reqHeaders = useMemo(() => filterHeaders(request.requestHeaders), [request.requestHeaders, needle])
+
   return (
-    <div className="text-xs">
-      {/* General */}
-      <Section title="General" defaultOpen>
-        <InfoRow label="Request URL" value={request.url} />
-        <InfoRow label="Request Method" value={request.method} />
-        <InfoRow label="Status Code" value={`${request.status} ${request.statusText}`} />
-        {request.serverIPAddress && <InfoRow label="Remote Address" value={request.serverIPAddress} />}
-      </Section>
+    <div className="flex flex-col h-full">
+      <div className="flex items-center gap-2 px-3 py-1.5 border-b border-zinc-800/80 bg-[#1b1b1f] sticky top-0 z-10">
+        <div className="relative flex-1">
+          <Search className="w-3 h-3 text-zinc-500 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filter headers…"
+            className="w-full h-6 pl-7 pr-6 text-xs bg-zinc-900 text-zinc-100 placeholder:text-zinc-500 border border-zinc-800 rounded focus:outline-none focus:border-sky-500/70"
+          />
+          {query && (
+            <button
+              onClick={() => setQuery('')}
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-100"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+        <button
+          onClick={() =>
+            onCopy(
+              formatHeaders(request.requestHeaders) + '\n\n' + formatHeaders(request.responseHeaders),
+              'All headers'
+            )
+          }
+          className="inline-flex items-center gap-1 h-6 px-2 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[11px] border border-zinc-700/80 flex-shrink-0"
+        >
+          <Copy className="w-3 h-3" />
+          <span>Copy All</span>
+        </button>
+      </div>
 
-      {/* Response Headers */}
-      <Section title="Response Headers" defaultOpen>
-        {request.responseHeaders.map((h, i) => (
-          <InfoRow key={i} label={h.name} value={h.value} />
-        ))}
-      </Section>
+      <div className="text-xs">
+        <Section title="General" defaultOpen>
+          <InfoRow label="Request URL" value={request.url} highlight={query} onCopy={onCopy} />
+          <InfoRow label="Request Method" value={request.method} highlight={query} onCopy={onCopy} />
+          <InfoRow
+            label="Status Code"
+            value={`${request.status} ${request.statusText}`.trim()}
+            highlight={query}
+            onCopy={onCopy}
+          />
+          {request.serverIPAddress && (
+            <InfoRow label="Remote Address" value={request.serverIPAddress} highlight={query} onCopy={onCopy} />
+          )}
+        </Section>
 
-      {/* Request Headers */}
-      <Section title="Request Headers" defaultOpen>
-        {request.requestHeaders.map((h, i) => (
-          <InfoRow key={i} label={h.name} value={h.value} />
-        ))}
-      </Section>
+        <Section
+          title={`Response Headers (${respHeaders.length})`}
+          defaultOpen
+          onCopySection={() => onCopy(formatHeaders(respHeaders), 'Response headers')}
+        >
+          {respHeaders.length === 0 ? (
+            <div className="text-zinc-500 py-1">No matching response headers</div>
+          ) : (
+            respHeaders.map((h, i) => (
+              <InfoRow key={`${h.name}-${i}`} label={h.name} value={h.value} highlight={query} onCopy={onCopy} />
+            ))
+          )}
+        </Section>
+
+        <Section
+          title={`Request Headers (${reqHeaders.length})`}
+          defaultOpen
+          onCopySection={() => onCopy(formatHeaders(reqHeaders), 'Request headers')}
+        >
+          {reqHeaders.length === 0 ? (
+            <div className="text-zinc-500 py-1">No matching request headers</div>
+          ) : (
+            reqHeaders.map((h, i) => (
+              <InfoRow key={`${h.name}-${i}`} label={h.name} value={h.value} highlight={query} onCopy={onCopy} />
+            ))
+          )}
+        </Section>
+      </div>
     </div>
   )
 }
 
-/* ─── Preview Tab (collapsible JSON tree) ─── */
-function PreviewTab({ request }: { request: NetworkRequest }) {
+/* ─── Preview Tab (searchable collapsible JSON tree + copy value/path) ─── */
+interface TreeCommand {
+  mode: 'default' | 'expand' | 'collapse'
+  seq: number
+}
+
+function PreviewTab({
+  request,
+  onCopy,
+}: {
+  request: NetworkRequest
+  onCopy: (text: string, label: string) => void
+}) {
+  const [search, setSearch] = useState('')
+  const [command, setCommand] = useState<TreeCommand>({ mode: 'default', seq: 0 })
+
+  // 切換請求時重置搜尋與展開命令
+  useEffect(() => {
+    setSearch('')
+    setCommand({ mode: 'default', seq: 0 })
+  }, [request.id])
+
   // useMemo 必須在任何 early return 之前（Rules of Hooks）；只在 responseBody 變更時重 parse。
   const parsed = useMemo<
     | { state: 'loading' }
@@ -139,33 +301,115 @@ function PreviewTab({ request }: { request: NetworkRequest }) {
   if (parsed.state === 'raw') {
     return (
       <div className="p-3">
-        <pre className="text-xs font-mono whitespace-pre-wrap break-all text-gray-300">
+        <pre className="text-xs font-mono whitespace-pre-wrap break-all text-zinc-300 leading-5">
           {request.responseBody}
         </pre>
       </div>
     )
   }
+
   return (
-    <div className="p-3 text-xs font-mono">
-      <JsonTree key={request.id} data={parsed.data} level={0} />
+    <div className="flex flex-col h-full">
+      {/* Preview 工具列：樹內搜尋、全部展開/收合、複製 JSON */}
+      <div className="flex items-center gap-1.5 px-3 py-1.5 border-b border-zinc-800/80 bg-[#1b1b1f] sticky top-0 z-10">
+        <div className="relative flex-1">
+          <Search className="w-3 h-3 text-zinc-500 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search JSON keys or values…"
+            className="w-full h-6 pl-7 pr-6 text-xs bg-zinc-900 text-zinc-100 placeholder:text-zinc-500 border border-zinc-800 rounded focus:outline-none focus:border-sky-500/70"
+          />
+          {search && (
+            <button
+              onClick={() => setSearch('')}
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-100"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+
+        <button
+          onClick={() => setCommand((c) => ({ mode: 'expand', seq: c.seq + 1 }))}
+          className="inline-flex items-center gap-1 h-6 px-2 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[11px] border border-zinc-700/80"
+          title="Expand all nodes"
+        >
+          <ChevronsUpDown className="w-3 h-3" />
+          <span className="hidden sm:inline">Expand</span>
+        </button>
+
+        <button
+          onClick={() => setCommand((c) => ({ mode: 'collapse', seq: c.seq + 1 }))}
+          className="inline-flex items-center gap-1 h-6 px-2 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[11px] border border-zinc-700/80"
+          title="Collapse to top level"
+        >
+          <ChevronsDownUp className="w-3 h-3" />
+          <span className="hidden sm:inline">Collapse</span>
+        </button>
+
+        <button
+          onClick={() => onCopy(formatJson(request.responseBody), 'JSON response')}
+          className="inline-flex items-center gap-1 h-6 px-2 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] border border-zinc-700/80"
+          title="Copy formatted JSON"
+        >
+          <Copy className="w-3 h-3 text-emerald-400" />
+          <span>Copy</span>
+        </button>
+      </div>
+
+      <div className="p-3 text-xs font-mono leading-5">
+        <JsonTree
+          key={request.id}
+          data={parsed.data}
+          level={0}
+          path={[]}
+          search={search.trim()}
+          command={command}
+          onCopy={onCopy}
+        />
+      </div>
     </div>
   )
 }
 
-/* ─── JSON Tab (formatted text + copy) ─── */
-function JsonTab({
+/* ─── Code Tab (syntax-highlighted formatted JSON + Copy Pretty / Raw) ─── */
+const TOKEN_COLOR: Record<JsonTokenType, string> = {
+  key: 'text-violet-300',
+  string: 'text-amber-200',
+  number: 'text-emerald-300',
+  boolean: 'text-sky-400',
+  null: 'text-zinc-500',
+  punct: 'text-zinc-400',
+}
+
+function CodeTab({
   content,
   emptyMessage,
+  label,
   onCopy,
   loadable,
 }: {
   content: string | null
   emptyMessage: string
-  onCopy: () => void
+  label: string
+  onCopy: (text: string, label: string) => void
   loadable?: boolean
 }) {
-  // 使用 useMemo 快取格式化 JSON 操作，避免大 JSON 阻塞主線程
-  const formatted = useMemo(() => formatJson(content), [content])
+  const { formatted, isJson } = useMemo(() => {
+    if (!content) return { formatted: '', isJson: false }
+    try {
+      return { formatted: JSON.stringify(JSON.parse(content), null, 2), isJson: true }
+    } catch {
+      return { formatted: content, isJson: false }
+    }
+  }, [content])
+
+  const tokens = useMemo(() => {
+    if (!isJson || formatted.length > MAX_HIGHLIGHT_LENGTH) return null
+    return tokenizeJson(formatted)
+  }, [formatted, isJson])
 
   // 懶載入內容（response body）尚未載入時 content 為 null → 顯示 loading 而非假空狀態
   if (content === null && loadable) {
@@ -175,17 +419,44 @@ function JsonTab({
     return <EmptyState message={emptyMessage} />
   }
 
+  const lineCount = formatted.split('\n').length
+
   return (
-    <div className="relative">
-      <button
-        onClick={onCopy}
-        className="absolute top-2 right-2 px-2 py-1 text-xs bg-[#3c3c3c] hover:bg-[#505050] text-gray-300 rounded border border-gray-600 transition-colors z-10"
-        title="Copy formatted JSON"
-      >
-        📋 Copy
-      </button>
-      <pre className="p-3 text-xs font-mono whitespace-pre-wrap break-all text-gray-300 leading-5">
-        {formatted}
+    <div className="flex flex-col h-full">
+      <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-zinc-800/80 bg-[#1b1b1f] sticky top-0 z-10 text-[11px] text-zinc-400">
+        <span className="font-mono tabular-nums">
+          {formatBytes(content.length)} · {lineCount} lines{isJson ? ' · JSON' : ''}
+        </span>
+        <div className="flex items-center gap-1.5">
+          {isJson && (
+            <button
+              onClick={() => onCopy(content, `Raw ${label.toLowerCase()}`)}
+              className="inline-flex items-center gap-1 h-6 px-2 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/80"
+              title="Copy compact raw text"
+            >
+              <Copy className="w-3 h-3" />
+              <span>Copy Raw</span>
+            </button>
+          )}
+          <button
+            onClick={() => onCopy(formatted, label)}
+            className="inline-flex items-center gap-1 h-6 px-2 rounded bg-sky-600/90 hover:bg-sky-500 text-white font-medium"
+            title="Copy formatted content"
+          >
+            <Copy className="w-3 h-3" />
+            <span>{isJson ? 'Copy Pretty' : 'Copy'}</span>
+          </button>
+        </div>
+      </div>
+
+      <pre className="p-3 text-xs font-mono whitespace-pre-wrap break-all text-zinc-200 leading-5 select-text">
+        {tokens
+          ? tokens.map((tok, i) => (
+              <span key={i} className={TOKEN_COLOR[tok.type]}>
+                {tok.text}
+              </span>
+            ))
+          : formatted}
       </pre>
     </div>
   )
@@ -194,48 +465,132 @@ function JsonTab({
 /* ─── Collapsible JSON Tree ─── */
 const BREADTH_LIMIT = 100
 
-function JsonTree({ data, level, keyName }: { data: unknown; level: number; keyName?: string }) {
+function subtreeMatches(data: unknown, keyName: string | undefined, needle: string, depth = 0): boolean {
+  if (!needle) return true
+  if (keyName !== undefined && keyName.toLowerCase().includes(needle)) return true
+  if (data === null) return 'null'.includes(needle)
+  if (typeof data !== 'object') return String(data).toLowerCase().includes(needle)
+  if (depth > 8) return false
+  if (Array.isArray(data)) {
+    const limit = Math.min(data.length, 200)
+    for (let i = 0; i < limit; i++) {
+      if (subtreeMatches(data[i], String(i), needle, depth + 1)) return true
+    }
+    return false
+  }
+  const entries = Object.entries(data as Record<string, unknown>)
+  const limit = Math.min(entries.length, 200)
+  for (let i = 0; i < limit; i++) {
+    if (subtreeMatches(entries[i][1], entries[i][0], needle, depth + 1)) return true
+  }
+  return false
+}
+
+function NodeActions({
+  data,
+  path,
+  onCopy,
+}: {
+  data: unknown
+  path: (string | number)[]
+  onCopy: (text: string, label: string) => void
+}) {
+  const pathStr = formatJsonPath(path)
+  return (
+    <span className="inline-flex items-center gap-0.5 ml-2 opacity-0 group-hover/node:opacity-100 transition-opacity align-middle">
+      <button
+        onClick={(e) => {
+          e.stopPropagation()
+          onCopy(formatNodeValue(data), 'Value')
+        }}
+        className="p-0.5 rounded text-zinc-500 hover:text-emerald-300 hover:bg-zinc-800"
+        title="Copy value"
+      >
+        <Copy className="w-3 h-3" />
+      </button>
+      {path.length > 0 && (
+        <button
+          onClick={(e) => {
+            e.stopPropagation()
+            onCopy(pathStr, 'Path')
+          }}
+          className="p-0.5 rounded text-zinc-500 hover:text-sky-300 hover:bg-zinc-800"
+          title={`Copy path: ${pathStr}`}
+        >
+          <Route className="w-3 h-3" />
+        </button>
+      )}
+    </span>
+  )
+}
+
+function JsonTree({
+  data,
+  level,
+  keyName,
+  path,
+  search,
+  command,
+  onCopy,
+}: {
+  data: unknown
+  level: number
+  keyName?: string
+  path: (string | number)[]
+  search: string
+  command: TreeCommand
+  onCopy: (text: string, label: string) => void
+}) {
   const [collapsed, setCollapsed] = useState(level > 1)
   // 廣度截斷：大陣列/大物件只先渲染前 N 筆，避免一次掛載海量 DOM 造成凍結
   const [showAll, setShowAll] = useState(false)
-  const indent = level * 16
 
-  if (data === null) {
-    return (
-      <div style={{ paddingLeft: indent }}>
-        {keyName !== undefined && <span className="text-purple-400">{keyName}</span>}
-        {keyName !== undefined && <span className="text-gray-400">: </span>}
-        <span className="text-gray-400">null</span>
-      </div>
-    )
-  }
+  useEffect(() => {
+    if (command.seq === 0) return
+    if (command.mode === 'expand') setCollapsed(false)
+    if (command.mode === 'collapse') setCollapsed(level > 0)
+  }, [command, level])
 
-  if (typeof data === 'boolean') {
-    return (
-      <div style={{ paddingLeft: indent }}>
-        {keyName !== undefined && <span className="text-purple-400">{keyName}</span>}
-        {keyName !== undefined && <span className="text-gray-400">: </span>}
-        <span className="text-blue-400">{String(data)}</span>
-      </div>
-    )
-  }
+  const needle = search.toLowerCase()
+  const forceOpen = Boolean(needle) && subtreeMatches(data, keyName, needle)
+  const isCollapsed = forceOpen ? false : collapsed
+  const indent = level * 14
 
-  if (typeof data === 'number') {
-    return (
-      <div style={{ paddingLeft: indent }}>
-        {keyName !== undefined && <span className="text-purple-400">{keyName}</span>}
-        {keyName !== undefined && <span className="text-gray-400">: </span>}
-        <span className="text-green-400">{data}</span>
-      </div>
-    )
-  }
+  const renderKey = () =>
+    keyName !== undefined ? (
+      <>
+        <span className="text-violet-300">
+          <HighlightText text={keyName} highlight={search} />
+        </span>
+        <span className="text-zinc-500 mr-1.5">:</span>
+      </>
+    ) : null
 
-  if (typeof data === 'string') {
+  if (data === null || typeof data === 'boolean' || typeof data === 'number' || typeof data === 'string') {
+    let valueNode: React.ReactNode
+    if (data === null) {
+      valueNode = <span className="text-zinc-500">null</span>
+    } else if (typeof data === 'boolean') {
+      valueNode = <span className="text-sky-400">{String(data)}</span>
+    } else if (typeof data === 'number') {
+      valueNode = (
+        <span className="text-emerald-300">
+          <HighlightText text={String(data)} highlight={search} />
+        </span>
+      )
+    } else {
+      valueNode = (
+        <span className="text-amber-200 break-all">
+          &quot;<HighlightText text={data} highlight={search} />&quot;
+        </span>
+      )
+    }
+
     return (
-      <div style={{ paddingLeft: indent }}>
-        {keyName !== undefined && <span className="text-purple-400">{keyName}</span>}
-        {keyName !== undefined && <span className="text-gray-400">: </span>}
-        <span className="text-orange-300">"{data}"</span>
+      <div style={{ paddingLeft: indent }} className="group/node hover:bg-zinc-800/40 rounded px-1 -mx-1">
+        {renderKey()}
+        {valueNode}
+        <NodeActions data={data} path={path} onCopy={onCopy} />
       </div>
     )
   }
@@ -243,10 +598,10 @@ function JsonTree({ data, level, keyName }: { data: unknown; level: number; keyN
   if (Array.isArray(data)) {
     if (data.length === 0) {
       return (
-        <div style={{ paddingLeft: indent }}>
-          {keyName !== undefined && <span className="text-purple-400">{keyName}</span>}
-          {keyName !== undefined && <span className="text-gray-400">: </span>}
-          <span className="text-gray-400">[]</span>
+        <div style={{ paddingLeft: indent }} className="group/node hover:bg-zinc-800/40 rounded px-1 -mx-1">
+          {renderKey()}
+          <span className="text-zinc-500">[]</span>
+          <NodeActions data={data} path={path} onCopy={onCopy} />
         </div>
       )
     }
@@ -254,26 +609,37 @@ function JsonTree({ data, level, keyName }: { data: unknown; level: number; keyN
     const shown = showAll ? data : data.slice(0, BREADTH_LIMIT)
     return (
       <div style={{ paddingLeft: indent }}>
-        <span
-          className="cursor-pointer select-none hover:text-white text-gray-400 inline-flex items-center"
-          onClick={() => setCollapsed(!collapsed)}
+        <div
+          className="group/node hover:bg-zinc-800/40 rounded px-1 -mx-1 cursor-pointer select-none inline-flex items-center"
+          onClick={() => setCollapsed(!isCollapsed)}
         >
-          <span className="w-3 inline-block text-[10px]">{collapsed ? '▶' : '▼'}</span>
-          {keyName !== undefined && <span className="text-purple-400">{keyName}</span>}
-          {keyName !== undefined && <span className="text-gray-400">: </span>}
-          {collapsed && (
-            <span className="text-gray-400 ml-1">Array({data.length})</span>
+          {isCollapsed ? (
+            <ChevronRight className="w-3 h-3 text-zinc-500 mr-0.5 flex-shrink-0" />
+          ) : (
+            <ChevronDown className="w-3 h-3 text-zinc-500 mr-0.5 flex-shrink-0" />
           )}
-        </span>
-        {!collapsed && (
+          {renderKey()}
+          <span className="text-zinc-500">Array({data.length})</span>
+          <NodeActions data={data} path={path} onCopy={onCopy} />
+        </div>
+        {!isCollapsed && (
           <div>
             {shown.map((item, i) => (
-              <JsonTree key={i} data={item} level={level + 1} keyName={String(i)} />
+              <JsonTree
+                key={i}
+                data={item}
+                level={level + 1}
+                keyName={String(i)}
+                path={[...path, i]}
+                search={search}
+                command={command}
+                onCopy={onCopy}
+              />
             ))}
             {data.length > BREADTH_LIMIT && !showAll && (
               <button
-                style={{ paddingLeft: (level + 1) * 16 }}
-                className="block text-blue-400 hover:text-blue-300 text-xs py-0.5"
+                style={{ paddingLeft: (level + 1) * 14 }}
+                className="block text-sky-400 hover:text-sky-300 text-xs py-0.5"
                 onClick={() => setShowAll(true)}
               >
                 … 顯示其餘 {data.length - BREADTH_LIMIT} 筆
@@ -289,10 +655,10 @@ function JsonTree({ data, level, keyName }: { data: unknown; level: number; keyN
     const entries = Object.entries(data as Record<string, unknown>)
     if (entries.length === 0) {
       return (
-        <div style={{ paddingLeft: indent }}>
-          {keyName !== undefined && <span className="text-purple-400">{keyName}</span>}
-          {keyName !== undefined && <span className="text-gray-400">: </span>}
-          <span className="text-gray-400">{'{}'}</span>
+        <div style={{ paddingLeft: indent }} className="group/node hover:bg-zinc-800/40 rounded px-1 -mx-1">
+          {renderKey()}
+          <span className="text-zinc-500">{'{}'}</span>
+          <NodeActions data={data} path={path} onCopy={onCopy} />
         </div>
       )
     }
@@ -300,26 +666,37 @@ function JsonTree({ data, level, keyName }: { data: unknown; level: number; keyN
     const shownEntries = showAll ? entries : entries.slice(0, BREADTH_LIMIT)
     return (
       <div style={{ paddingLeft: indent }}>
-        <span
-          className="cursor-pointer select-none hover:text-white text-gray-400 inline-flex items-center"
-          onClick={() => setCollapsed(!collapsed)}
+        <div
+          className="group/node hover:bg-zinc-800/40 rounded px-1 -mx-1 cursor-pointer select-none inline-flex items-center"
+          onClick={() => setCollapsed(!isCollapsed)}
         >
-          <span className="w-3 inline-block text-[10px]">{collapsed ? '▶' : '▼'}</span>
-          {keyName !== undefined && <span className="text-purple-400">{keyName}</span>}
-          {keyName !== undefined && <span className="text-gray-400">: </span>}
-          {collapsed && (
-            <span className="text-gray-400 ml-1">{'{…}'}</span>
+          {isCollapsed ? (
+            <ChevronRight className="w-3 h-3 text-zinc-500 mr-0.5 flex-shrink-0" />
+          ) : (
+            <ChevronDown className="w-3 h-3 text-zinc-500 mr-0.5 flex-shrink-0" />
           )}
-        </span>
-        {!collapsed && (
+          {renderKey()}
+          <span className="text-zinc-500">{isCollapsed ? `{… ${entries.length}}` : '{'}</span>
+          <NodeActions data={data} path={path} onCopy={onCopy} />
+        </div>
+        {!isCollapsed && (
           <div>
             {shownEntries.map(([k, v]) => (
-              <JsonTree key={k} data={v} level={level + 1} keyName={k} />
+              <JsonTree
+                key={k}
+                data={v}
+                level={level + 1}
+                keyName={k}
+                path={[...path, k]}
+                search={search}
+                command={command}
+                onCopy={onCopy}
+              />
             ))}
             {entries.length > BREADTH_LIMIT && !showAll && (
               <button
-                style={{ paddingLeft: (level + 1) * 16 }}
-                className="block text-blue-400 hover:text-blue-300 text-xs py-0.5"
+                style={{ paddingLeft: (level + 1) * 14 }}
+                className="block text-sky-400 hover:text-sky-300 text-xs py-0.5"
                 onClick={() => setShowAll(true)}
               >
                 … 顯示其餘 {entries.length - BREADTH_LIMIT} 個鍵
@@ -332,53 +709,98 @@ function JsonTree({ data, level, keyName }: { data: unknown; level: number; keyN
   }
 
   return (
-    <div style={{ paddingLeft: indent }}>
-      {keyName !== undefined && <span className="text-purple-400">{keyName}</span>}
-      {keyName !== undefined && <span className="text-gray-400">: </span>}
-      <span className="text-gray-300">{String(data)}</span>
+    <div style={{ paddingLeft: indent }} className="group/node hover:bg-zinc-800/40 rounded px-1 -mx-1">
+      {renderKey()}
+      <span className="text-zinc-300">{String(data)}</span>
+      <NodeActions data={data} path={path} onCopy={onCopy} />
     </div>
   )
 }
 
 /* ─── Shared Components ─── */
-function Section({ title, defaultOpen = false, children }: { title: string; defaultOpen?: boolean; children: React.ReactNode }) {
+function Section({
+  title,
+  defaultOpen = false,
+  onCopySection,
+  children,
+}: {
+  title: string
+  defaultOpen?: boolean
+  onCopySection?: () => void
+  children: React.ReactNode
+}) {
   const [open, setOpen] = useState(defaultOpen)
 
   return (
-    <div className="border-b border-gray-800">
-      <button
-        className="w-full flex items-center gap-1 px-3 py-2 text-left hover:bg-[#2a2d2e] transition-colors"
-        onClick={() => setOpen(!open)}
-      >
-        <span className="text-[10px] text-gray-400 w-3">{open ? '▼' : '▶'}</span>
-        <span className="font-semibold text-gray-300">{title}</span>
-      </button>
+    <div className="border-b border-zinc-800/80">
+      <div className="flex items-center justify-between pr-2 hover:bg-zinc-800/40 transition-colors">
+        <button
+          className="flex-1 flex items-center gap-1.5 px-3 py-2 text-left"
+          onClick={() => setOpen(!open)}
+        >
+          {open ? (
+            <ChevronDown className="w-3.5 h-3.5 text-zinc-500" />
+          ) : (
+            <ChevronRight className="w-3.5 h-3.5 text-zinc-500" />
+          )}
+          <span className="font-semibold text-zinc-200">{title}</span>
+        </button>
+        {onCopySection && (
+          <button
+            onClick={onCopySection}
+            className="p-1 rounded text-zinc-500 hover:text-zinc-200 hover:bg-zinc-700/80 transition-colors"
+            title={`Copy ${title}`}
+          >
+            <Copy className="w-3 h-3" />
+          </button>
+        )}
+      </div>
       {open && <div className="px-3 pb-2">{children}</div>}
     </div>
   )
 }
 
-/* ─── InfoRow, EmptyState and LoadingState ─── */
-function InfoRow({ label, value }: { label: string; value: string }) {
+function InfoRow({
+  label,
+  value,
+  highlight,
+  onCopy,
+}: {
+  label: string
+  value: string
+  highlight: string
+  onCopy: (text: string, label: string) => void
+}) {
   return (
-    <div className="flex py-0.5 gap-2 leading-5">
-      <span className="text-gray-400 flex-shrink-0">{label}:</span>
-      <span className="text-gray-300 break-all min-w-0">{value}</span>
+    <div className="group/row flex items-start py-0.5 px-1 -mx-1 gap-2 leading-5 rounded hover:bg-zinc-800/40">
+      <span className="text-zinc-400 font-medium flex-shrink-0">
+        <HighlightText text={label} highlight={highlight} />:
+      </span>
+      <span className="text-zinc-200 font-mono break-all min-w-0 flex-1 select-text">
+        <HighlightText text={value} highlight={highlight} />
+      </span>
+      <button
+        onClick={() => onCopy(value, label)}
+        className="opacity-0 group-hover/row:opacity-100 p-0.5 rounded text-zinc-500 hover:text-sky-300 hover:bg-zinc-700/80 flex-shrink-0 transition-opacity"
+        title={`Copy ${label}`}
+      >
+        <Copy className="w-3 h-3" />
+      </button>
     </div>
   )
 }
 
 function EmptyState({ message }: { message: string }) {
   return (
-    <div className="flex items-center justify-center h-32 text-gray-400 text-xs">{message}</div>
+    <div className="flex items-center justify-center h-36 text-zinc-500 text-xs">{message}</div>
   )
 }
 
 function LoadingState({ message }: { message: string }) {
   return (
-    <div className="flex items-center justify-center h-32 text-gray-400 text-xs gap-2">
-      <span className="inline-block w-3 h-3 border-2 border-gray-500 border-t-transparent rounded-full animate-spin" />
-      {message}
+    <div className="flex items-center justify-center h-36 text-zinc-400 text-xs gap-2">
+      <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400" />
+      <span>{message}</span>
     </div>
   )
 }

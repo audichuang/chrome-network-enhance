@@ -1,10 +1,14 @@
 import { describe, it, expect } from 'vitest'
 import {
   generateCurl,
+  generateAllCurls,
   generatePostmanCollection,
   generateMockoonEnvironment,
   generateApiMockExport,
   generateMarkdownTable,
+  formatResponsesAsJson,
+  formatJsonPath,
+  formatNodeValue,
 } from './copyUtils'
 import { NetworkRequest } from '../../types'
 
@@ -147,5 +151,49 @@ describe('generateApiMockExport & generateMarkdownTable', () => {
     expect(md).toContain('### cURL')
     expect(md).toContain('### Response')
     expect(md).toContain('"ok": 1')
+  })
+})
+
+describe('generateAllCurls', () => {
+  it('空陣列回傳空字串，單筆不加註解前綴', () => {
+    expect(generateAllCurls([])).toBe('')
+    const single = generateAllCurls([makeRequest({ method: 'GET', url: 'https://api.example.com/a' })])
+    expect(single.startsWith("curl 'https://api.example.com/a'")).toBe(true)
+    expect(single).not.toContain('# 1.')
+  })
+
+  it('多筆時加上編號註解並以空行分隔', () => {
+    const output = generateAllCurls([
+      makeRequest({ id: '1', method: 'GET', url: 'https://api.example.com/users', status: 200 }),
+      makeRequest({ id: '2', method: 'POST', url: 'https://api.example.com/orders', status: 201 }),
+    ])
+    expect(output).toContain('# 1. GET /users (200)\ncurl ')
+    expect(output).toContain('\n\n# 2. POST /orders (201)\ncurl ')
+  })
+})
+
+describe('formatResponsesAsJson & JSON 節點複製輔助', () => {
+  it('單筆回傳格式化 JSON，多筆包裝為陣列', () => {
+    expect(formatResponsesAsJson([makeRequest({ responseBody: '{"a":1}' })])).toBe('{\n  "a": 1\n}')
+    const multi = JSON.parse(
+      formatResponsesAsJson([
+        makeRequest({ id: '1', responseBody: '{"a":1}' }),
+        makeRequest({ id: '2', responseBody: '{"b":2}' }),
+      ])
+    )
+    expect(multi).toHaveLength(2)
+    expect(multi[1].response).toEqual({ b: 2 })
+  })
+
+  it('formatJsonPath 正確處理標準 key、陣列索引與含特殊字元 key', () => {
+    expect(formatJsonPath([])).toBe('$')
+    expect(formatJsonPath(['data', 'items', 0, 'name'])).toBe('data.items[0].name')
+    expect(formatJsonPath(['headers', 'content-type'])).toBe('headers["content-type"]')
+  })
+
+  it('formatNodeValue 字串去引號、物件格式化', () => {
+    expect(formatNodeValue('hello')).toBe('hello')
+    expect(formatNodeValue(null)).toBe('null')
+    expect(formatNodeValue({ a: 1 })).toBe('{\n  "a": 1\n}')
   })
 })

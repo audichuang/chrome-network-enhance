@@ -14,27 +14,52 @@ export function formatTime(ms: number): string {
 }
 
 export function getStatusColor(status: number): string {
-  if (status >= 200 && status < 300) return 'text-green-400'
-  if (status >= 300 && status < 400) return 'text-blue-400'
-  if (status >= 400 && status < 500) return 'text-orange-400'
-  if (status >= 500) return 'text-red-400'
-  return 'text-gray-400'
+  if (status >= 200 && status < 300) return 'text-emerald-400'
+  if (status >= 300 && status < 400) return 'text-sky-400'
+  if (status >= 400 && status < 500) return 'text-amber-400'
+  if (status >= 500) return 'text-rose-400'
+  return 'text-zinc-400'
+}
+
+export function getStatusBadgeClass(status: number): string {
+  if (status >= 200 && status < 300) return 'bg-emerald-500/15 text-emerald-300 ring-1 ring-inset ring-emerald-500/30'
+  if (status >= 300 && status < 400) return 'bg-sky-500/15 text-sky-300 ring-1 ring-inset ring-sky-500/30'
+  if (status >= 400 && status < 500) return 'bg-amber-500/15 text-amber-300 ring-1 ring-inset ring-amber-500/30'
+  if (status >= 500) return 'bg-rose-500/15 text-rose-300 ring-1 ring-inset ring-rose-500/30'
+  return 'bg-zinc-500/15 text-zinc-300 ring-1 ring-inset ring-zinc-500/30'
 }
 
 export function getMethodColor(method: string): string {
   switch (method.toUpperCase()) {
     case 'GET':
-      return 'text-green-400'
+      return 'text-emerald-400'
     case 'POST':
-      return 'text-yellow-400'
+      return 'text-amber-400'
     case 'PUT':
-      return 'text-blue-400'
+      return 'text-sky-400'
     case 'DELETE':
-      return 'text-red-400'
+      return 'text-rose-400'
     case 'PATCH':
-      return 'text-purple-400'
+      return 'text-violet-400'
     default:
-      return 'text-gray-400'
+      return 'text-zinc-400'
+  }
+}
+
+export function getMethodBadgeClass(method: string): string {
+  switch (method.toUpperCase()) {
+    case 'GET':
+      return 'bg-emerald-500/12 text-emerald-300'
+    case 'POST':
+      return 'bg-amber-500/12 text-amber-300'
+    case 'PUT':
+      return 'bg-sky-500/12 text-sky-300'
+    case 'DELETE':
+      return 'bg-rose-500/12 text-rose-300'
+    case 'PATCH':
+      return 'bg-violet-500/12 text-violet-300'
+    default:
+      return 'bg-zinc-500/15 text-zinc-300'
   }
 }
 

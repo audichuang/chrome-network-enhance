@@ -1,15 +1,15 @@
 # Network Enhance
 
-A DevTools extension for **Chrome, Firefox, and Zen Browser** that enhances network request inspection. Quickly copy cURL commands, export to Postman / Mockoon / API Mock JSON, and batch copy responses.
+A modern DevTools extension for **Chrome, Firefox, and Zen Browser** that makes inspecting and copying network requests effortless — single or batch.
 
-## Features
+## Highlights (v2.0)
 
-- **Cross-Browser DevTools Support** — Works on Chromium (Chrome / Edge / Arc) and Gecko (Firefox / Zen Browser)
-- **Network Request Monitoring** — Real-time capture with virtualized list and lazy response body loading
-- **Side Detail Panel** — Headers, Payload, collapsible JSON Preview tree, and formatted Response
-- **Multi-Select & Keyboard Shortcuts** — Checkbox + Shift (range) + Ctrl/Cmd (toggle) + Arrow keys / Enter / Escape
-- **Right-Click Context Menu** — Copy as cURL, Export Postman Collection v2.1, Export Mockoon, Copy API Mock JSON, Markdown Table, and batch copy responses
-- **Filtering & Highlighting** — Search by URL with match highlighting, filter by resource type, status code, and HTTP method
+- **Batch Selection Action Bar** — Select multiple requests to copy **All cURLs**, **All Responses**, or **cURL + Response (Markdown)** in one click, or **Export / Download** Postman v2.1, Mockoon, API Mock JSON, `.sh`, and `.md`
+- **Quick Hover Copy** — Hover any row to copy its cURL or Response directly without opening the detail panel
+- **Resizable Split View** — Drag to resize the request list and detail panel with persisted layout (`react-resizable-panels`)
+- **Enhanced Detail Inspector** — Syntax-highlighted JSON Response/Payload (`Copy Pretty` / `Copy Raw`), searchable JSON Preview tree with Expand/Collapse All and per-node **Copy Value** / **Copy Path**, plus filterable Headers with per-row copy
+- **Keyboard-First Workflow** — `/` or `⌘K` to search, `⌘C` to copy selected cURL(s), `↑`/`↓` to navigate, `Enter` to toggle detail, `Esc` to clear
+- **Cross-Browser Support** — Works on Chromium (Chrome / Edge / Arc) and Gecko (Firefox / Zen Browser)
 
 ## Installation (From GitHub Releases)
 
@@ -48,17 +48,21 @@ pnpm build:firefox
 ## Development
 
 ```bash
-# Watch mode (Chrome target)
+# Local UI preview with dev demo data (http://localhost:5173/src/panel/index.html)
+pnpm exec vite
+
+# Watch mode for Chrome extension (dist/)
 pnpm dev
 
-# Type check & tests
+# Type check & unit tests
 pnpm typecheck
 pnpm test
 ```
 
 ## Tech Stack
 
-- React 19 + TypeScript + `@tanstack/react-virtual`
+- React 19 + TypeScript 7 + `@tanstack/react-virtual`
+- `lucide-react` + `react-resizable-panels` + `sonner`
 - Vite 8 + Tailwind CSS 4 (`@tailwindcss/vite`)
 - Vitest 5
 - WebExtensions DevTools API (Manifest V3 — Chrome & Firefox/Zen)

@@ -28,6 +28,23 @@ export function generateCurl(request: NetworkRequest): string {
   return parts.join(' \\\n  ')
 }
 
+/**
+ * 產出單筆或多筆請求的 cURL 腳本：
+ * - 單筆直接回傳純 cURL 指令
+ * - 多筆為每條加上 `# N. METHOD /path (status)` 註解並以空行分隔，可直接貼進終端或 AI 對話
+ */
+export function generateAllCurls(requests: NetworkRequest[]): string {
+  if (requests.length === 0) return ''
+  if (requests.length === 1) return generateCurl(requests[0])
+
+  return requests
+    .map((req, index) => {
+      const statusPart = req.status ? ` (${req.status})` : ''
+      return `# ${index + 1}. ${req.method} ${getUrlPath(req.url)}${statusPart}\n${generateCurl(req)}`
+    })
+    .join('\n\n')
+}
+
 export function generatePostmanCollection(requests: NetworkRequest[]): string {
   const collection = {
     info: {
@@ -203,6 +220,11 @@ export function formatHeaders(headers: Header[]): string {
 }
 
 export function formatResponsesAsJson(requests: NetworkRequest[]): string {
+  if (requests.length === 1) {
+    const body = requests[0].responseBody
+    return body ? formatJson(body) : ''
+  }
+
   const responses = requests.map((req) => ({
     url: req.url,
     method: req.method,
@@ -211,6 +233,51 @@ export function formatResponsesAsJson(requests: NetworkRequest[]): string {
   }))
 
   return JSON.stringify(responses, null, 2)
+}
+
+/**
+ * 將路徑片段組合成標準點/括號記法（如 `data.items[0].name` 或 `meta["x-id"]`）
+ */
+export function formatJsonPath(segments: (string | number)[]): string {
+  if (segments.length === 0) return '$'
+  return segments
+    .map((seg, idx) => {
+      if (typeof seg === 'number') return `[${seg}]`
+      if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(seg)) {
+        return idx === 0 ? seg : `.${seg}`
+      }
+      return `[${JSON.stringify(seg)}]`
+    })
+    .join('')
+}
+
+/**
+ * 格式化單一 JSON 節點的值以供複製（字串不額外包引號，物件/陣列縮排格式化）
+ */
+export function formatNodeValue(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (value === null) return 'null'
+  if (typeof value === 'object') return JSON.stringify(value, null, 2)
+  return String(value)
+}
+
+/**
+ * 觸發瀏覽器下載文字檔案（用於匯出 Postman / Mockoon / Markdown / cURL 腳本）
+ */
+export function downloadTextFile(
+  content: string,
+  filename: string,
+  mimeType = 'application/json;charset=utf-8'
+): void {
+  const blob = new Blob([content], { type: mimeType })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
 }
 
 /**
