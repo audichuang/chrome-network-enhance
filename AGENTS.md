@@ -20,12 +20,12 @@
 - `src/panel/utils/formatters.ts`：`formatBytes` / `formatTime` 須保留負數與非有限數防禦（Firefox HAR 快取請求常回 `size: -1`）。
 - `src/panel/utils/copyUtils.ts`：cURL 引號必用 POSIX `'\''` 逃逸；`document.execCommand('copy')` fallback 必檢查布林回傳值防假成功。
 - `tsconfig.json`：TypeScript 7 預設 `types: []`，不可移除 `"types": ["chrome", "vite/client"]`。
-- `react-resizable-panels` v4：`Panel` 的 `defaultSize` / `minSize` 傳數字為 `px`、傳 `"40%"` 字串才為百分比，切勿混用。
+- `react-resizable-panels` v4：`Panel` 的 `defaultSize` / `minSize` 傳數字為 `px`、傳 `"40%"` 字串才為百分比，切勿混用；`src/panel/App.tsx` 的 `minSize` 須維持百分比（不可用加總 >500px 的固定 px），且 `< 760px` 切換上下分割須保留 `key={effectiveOrientation}` 與分開的 `useDefaultLayout` ID，避免 Dock-to-Right 窄視窗撐爆或比例殘留。
 
 ## 跨檔耦合、慣例與完成定義
 
 - **發版同步**：升版前須同步 `package.json` 與 `manifest.json` 的 `version`；推送 `v*` tag 即觸發 `.github/workflows/release.yml` 產出 Chrome `.zip` 與 Firefox/Zen `.xpi`。
 - **依賴升級**：更新 `pnpm-lock.yaml` 後須通過 `pnpm install --frozen-lockfile --config.minimum-release-age=1440`（`pnpm 12` 24 小時供應鏈檢查，CI 會強制阻擋）。
 - **圖示格式**：更換 `icons/*.png` 時須確認實際為 PNG 編碼（曾因誤放改名 JPEG 導致擴充載入異常）。
-- **慣例**：原始碼註解用繁體中文；UI 沿用高對比深色石板 DevTools 色系（`#0d1117` / `#161b22` / `#30363d` / `sky-500`）。
-- **完成定義**：改動行為或建置設定後，交付前須通過 `pnpm typecheck`、`pnpm test`、`pnpm build`（確認 `dist/` 與 `dist-firefox/` 皆產出）；純文字或註解調整免跑全套建置。
+- **慣例**：UI 文案維持英文、原始碼註解用繁體中文；UI 沿用高對比深色石板 DevTools 色系（`#0d1117` / `#161b22` / `#30363d` / `sky-500`）。
+- **完成定義**：改動行為或建置設定後，交付前須通過 `pnpm typecheck`、`pnpm test`、`pnpm build`（確認 `dist/` 與 `dist-firefox/` 皆產出）；改動 UI 版面時，以 `pnpm exec vite` 開啟 `/src/panel/index.html`（根目錄無 `index.html`）實測寬版（`>= 760px` 左右）與窄版（`~520px` 上下）無水平溢出；純文字或註解調整免跑全套建置。
