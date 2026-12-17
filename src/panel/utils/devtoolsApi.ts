@@ -25,6 +25,11 @@ interface DevToolsNetworkEvent {
   removeListener: (listener: (request: DevToolsNetworkRequest) => void) => void
 }
 
+interface DevToolsThemeChangedEvent {
+  addListener: (listener: (themeName: string) => void) => void
+  removeListener: (listener: (themeName: string) => void) => void
+}
+
 interface DevToolsNavigatedEvent {
   addListener: (listener: (url: string) => void) => void
   removeListener: (listener: (url: string) => void) => void
@@ -38,6 +43,10 @@ export interface DevToolsNamespace {
       pagePath: string,
       callback?: (panel: unknown) => void
     ) => unknown
+    /** Chrome: 'default' | 'dark'；Firefox / Zen: 'light' | 'dark' */
+    themeName?: string
+    /** 僅 Firefox / Zen 提供；Chrome 的 themeName 只在面板載入時讀得到 */
+    onThemeChanged?: DevToolsThemeChangedEvent
   }
   network?: {
     onRequestFinished: DevToolsNetworkEvent
@@ -68,6 +77,17 @@ export function resolveDevToolsApi(scope: BrowserGlobal = globalThis as BrowserG
     return { devtools: scope.chrome.devtools, isPromiseBased: false }
   }
   return null
+}
+
+export type ColorScheme = 'light' | 'dark'
+
+/**
+ * 將 DevTools themeName 正規化為深／淺色；未知值或無 DevTools API（本機預覽）時退回系統偏好。
+ */
+export function resolveColorScheme(themeName: string | undefined, prefersDark: boolean): ColorScheme {
+  if (themeName === 'dark') return 'dark'
+  if (themeName === 'light' || themeName === 'default') return 'light'
+  return prefersDark ? 'dark' : 'light'
 }
 
 /**

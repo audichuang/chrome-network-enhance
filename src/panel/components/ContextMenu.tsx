@@ -105,7 +105,7 @@ export default function ContextMenu({
     <div
       ref={menuRef}
       style={{ position: 'fixed', left: adjustedPos.left, top: adjustedPos.top, zIndex: 1000 }}
-      className="bg-[#1c2128] border border-[#30363d] rounded-xl shadow-2xl py-1.5 min-w-[240px]"
+      className="bg-raised border border-line rounded-xl shadow-2xl py-1.5 min-w-[240px]"
       onClick={(e) => e.stopPropagation()}
     >
       {count >= 1 && (
@@ -277,5 +277,5 @@ function MenuItem({
 }
 
 function Divider() {
-  return <div className="my-1 border-t border-[#30363d]" />
+  return <div className="my-1 border-t border-line" />
 }

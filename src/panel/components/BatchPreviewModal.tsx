@@ -137,13 +137,13 @@ export default function BatchPreviewModal({
       onClick={onClose}
     >
       <div
-        className="flex flex-col w-full max-w-4xl max-h-[85vh] bg-[#161b22] border border-[#30363d] rounded-xl shadow-2xl overflow-hidden"
+        className="flex flex-col w-full max-w-4xl max-h-[85vh] bg-surface border border-line rounded-xl shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[#30363d] bg-[#1c2128]">
+        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-line bg-raised">
           <div className="flex items-center gap-2 min-w-0">
-            <h2 className="text-sm font-semibold text-[#e6edf3] truncate">
+            <h2 className="text-sm font-semibold text-fg truncate">
               Batch Copy Preview
             </h2>
             <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-sky-500/20 text-sky-300 ring-1 ring-inset ring-sky-400/35 tabular-nums">
@@ -152,7 +152,7 @@ export default function BatchPreviewModal({
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-[#30363d]"
+            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-line"
             title="Close preview (Esc)"
           >
             <X className="w-4 h-4" />
@@ -160,7 +160,7 @@ export default function BatchPreviewModal({
         </div>
 
         {/* Format Tabs */}
-        <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-[#30363d] bg-[#161b22] flex-wrap">
+        <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-line bg-surface flex-wrap">
           <div className="flex items-center gap-1 flex-wrap">
             {FORMATS.map((fmt) => {
               const active = fmt.key === activeFormat
@@ -171,7 +171,7 @@ export default function BatchPreviewModal({
                   className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
                     active
                       ? 'bg-sky-600 text-white shadow-xs'
-                      : 'bg-[#21262d] text-slate-300 hover:text-white hover:bg-[#2b313a]'
+                      : 'bg-control text-slate-300 hover:text-white hover:bg-control-hover'
                   }`}
                 >
                   {fmt.label}
@@ -189,7 +189,7 @@ export default function BatchPreviewModal({
             <button
               onClick={handleDownload}
               disabled={!filledRequests}
-              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-slate-200 border border-[#30363d] text-xs font-medium disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-control hover:bg-control-hover text-slate-200 border border-line text-xs font-medium disabled:opacity-50"
             >
               <Download className="w-3.5 h-3.5 text-amber-400" />
               <span>Download</span>
@@ -208,14 +208,14 @@ export default function BatchPreviewModal({
         </div>
 
         {/* Preview Code Body */}
-        <div className="flex-1 overflow-auto bg-[#0d1117] p-4 min-h-[240px]">
+        <div className="flex-1 overflow-auto bg-canvas p-4 min-h-[240px]">
           {!filledRequests ? (
             <div className="flex items-center justify-center h-48 gap-2 text-slate-400 text-xs">
               <Loader2 className="w-4 h-4 animate-spin text-sky-400" />
               <span>Loading response bodies…</span>
             </div>
           ) : (
-            <pre className="text-xs font-mono text-[#e6edf3] whitespace-pre-wrap break-all leading-6 select-text">
+            <pre className="text-xs font-mono text-fg whitespace-pre-wrap break-all leading-6 select-text">
               {content}
             </pre>
           )}

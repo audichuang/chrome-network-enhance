@@ -153,7 +153,7 @@ export default function SelectionActionBar({
   ]
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 bg-[#132238] border-b border-sky-500/35 text-xs flex-shrink-0 select-none">
+    <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 bg-accent-surface border-b border-sky-500/35 text-xs flex-shrink-0 select-none">
       <div className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-sky-500/20 text-sky-200 font-semibold tabular-nums">
         <CheckSquare className="w-3.5 h-3.5 text-sky-400" />
         <span>{count}</span>
@@ -199,7 +199,7 @@ export default function SelectionActionBar({
           )
         }
         disabled={busy !== null}
-        className="inline-flex items-center gap-1.5 h-7 px-2 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-[#e6edf3] border border-[#30363d] font-medium transition-colors disabled:opacity-60"
+        className="inline-flex items-center gap-1.5 h-7 px-2 rounded-lg bg-control hover:bg-control-hover text-fg border border-line font-medium transition-colors disabled:opacity-60"
         title="Copy cURL command(s) only (⌘C / Ctrl+C)"
       >
         {busy === 'curl' ? (
@@ -222,7 +222,7 @@ export default function SelectionActionBar({
           )
         }
         disabled={busy !== null}
-        className="inline-flex items-center gap-1.5 h-7 px-2 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-[#e6edf3] border border-[#30363d] font-medium transition-colors disabled:opacity-60"
+        className="inline-flex items-center gap-1.5 h-7 px-2 rounded-lg bg-control hover:bg-control-hover text-fg border border-line font-medium transition-colors disabled:opacity-60"
         title="Fetch and copy response JSON only"
       >
         {busy === 'response' ? (
@@ -239,7 +239,7 @@ export default function SelectionActionBar({
       {/* 預覽即將複製的批次內容 */}
       <button
         onClick={() => onOpenPreview('markdown')}
-        className="inline-flex items-center gap-1 h-7 px-2 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-slate-200 border border-[#30363d] font-medium transition-colors"
+        className="inline-flex items-center gap-1 h-7 px-2 rounded-lg bg-control hover:bg-control-hover text-slate-200 border border-line font-medium transition-colors"
         title="Inspect batch copy output before copying"
       >
         <Eye className="w-3.5 h-3.5 text-violet-300" />
@@ -251,7 +251,7 @@ export default function SelectionActionBar({
         <button
           onClick={() => setExportOpen((prev) => !prev)}
           disabled={busy !== null}
-          className="inline-flex items-center gap-1 h-7 px-2 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-slate-200 border border-[#30363d] font-medium transition-colors disabled:opacity-60"
+          className="inline-flex items-center gap-1 h-7 px-2 rounded-lg bg-control hover:bg-control-hover text-slate-200 border border-line font-medium transition-colors disabled:opacity-60"
           title="Export or download selected requests"
         >
           {busy === 'export' ? (
@@ -264,14 +264,14 @@ export default function SelectionActionBar({
         </button>
 
         {exportOpen && (
-          <div className="absolute right-0 sm:left-0 sm:right-auto top-full mt-1.5 w-64 bg-[#1c2128] border border-[#30363d] rounded-xl shadow-2xl py-1.5 z-50">
+          <div className="absolute right-0 sm:left-0 sm:right-auto top-full mt-1.5 w-64 bg-raised border border-line rounded-xl shadow-2xl py-1.5 z-50">
             <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               Click to copy · Icon to download
             </div>
             {exportItems.map((item) => (
               <div
                 key={item.label}
-                className="flex items-center justify-between px-2 py-0.5 hover:bg-[#2b313a] group"
+                className="flex items-center justify-between px-2 py-0.5 hover:bg-control-hover group"
               >
                 <button
                   onClick={() => runCopy('export', item.build, item.copiedMsg, item.requiresBody)}
@@ -282,7 +282,7 @@ export default function SelectionActionBar({
                 </button>
                 <button
                   onClick={() => runDownload(item.build, item.filename, item.mime, item.requiresBody)}
-                  className="p-1.5 text-slate-400 hover:text-amber-300 hover:bg-[#30363d] rounded-md transition-colors"
+                  className="p-1.5 text-slate-400 hover:text-amber-300 hover:bg-line rounded-md transition-colors"
                   title={`Download ${item.filename}`}
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -296,7 +296,7 @@ export default function SelectionActionBar({
       {/* 清除選取 */}
       <button
         onClick={onClearSelection}
-        className="ml-auto inline-flex items-center gap-1 h-7 px-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-[#21262d] transition-colors"
+        className="ml-auto inline-flex items-center gap-1 h-7 px-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-control transition-colors"
         title="Clear selection (Esc)"
       >
         <X className="w-3.5 h-3.5" />

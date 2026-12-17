@@ -71,9 +71,9 @@ export default function DetailPanel({
   }
 
   return (
-    <div className="flex flex-col h-full bg-[#0d1117] min-w-0">
+    <div className="flex flex-col h-full bg-canvas min-w-0">
       {/* 頂部請求摘要卡片 */}
-      <div className="flex flex-col gap-2 px-3 py-2.5 border-b border-[#30363d] bg-[#161b22] flex-shrink-0">
+      <div className="flex flex-col gap-2 px-3 py-2.5 border-b border-line bg-surface flex-shrink-0">
         <div className="flex items-center gap-2 flex-wrap">
           <span
             className={`px-2 py-0.5 rounded text-[11px] font-mono font-bold leading-none ${getMethodBadgeClass(request.method)}`}
@@ -103,7 +103,7 @@ export default function DetailPanel({
             </button>
             <button
               onClick={() => copyText(generateCurl(request), 'cURL')}
-              className="inline-flex items-center gap-1 h-7 px-2 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-slate-200 border border-[#30363d] text-xs font-medium transition-colors"
+              className="inline-flex items-center gap-1 h-7 px-2 rounded-lg bg-control hover:bg-control-hover text-slate-200 border border-line text-xs font-medium transition-colors"
               title="Copy cURL"
             >
               <Terminal className="w-3.5 h-3.5 text-sky-400" />
@@ -117,7 +117,7 @@ export default function DetailPanel({
                 }
                 void copyText(formatJson(request.responseBody), 'Response')
               }}
-              className="inline-flex items-center gap-1 h-7 px-2 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-slate-200 border border-[#30363d] text-xs font-medium transition-colors"
+              className="inline-flex items-center gap-1 h-7 px-2 rounded-lg bg-control hover:bg-control-hover text-slate-200 border border-line text-xs font-medium transition-colors"
               title="Copy Response JSON"
             >
               <Braces className="w-3.5 h-3.5 text-emerald-400" />
@@ -125,14 +125,14 @@ export default function DetailPanel({
             </button>
             <button
               onClick={onToggleMaximize}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#2b313a] transition-colors"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-control-hover transition-colors"
               title={isMaximized ? 'Restore split view' : 'Maximize detail panel'}
             >
               {isMaximized ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#2b313a] transition-colors"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-control-hover transition-colors"
               title="Close detail panel (Esc)"
             >
               <X className="w-4 h-4" />
@@ -143,7 +143,7 @@ export default function DetailPanel({
         {/* 完整 URL 列（點擊即可複製） */}
         <button
           onClick={() => copyText(request.url, 'URL')}
-          className="group flex items-center gap-2 w-full px-2.5 py-1.5 rounded-lg bg-[#0d1117] hover:bg-[#111720] border border-[#30363d]/80 text-left transition-colors"
+          className="group flex items-center gap-2 w-full px-2.5 py-1.5 rounded-lg bg-canvas hover:bg-sunken border border-line/80 text-left transition-colors"
           title="Click to copy full URL"
         >
           <span className="flex-1 min-w-0 text-xs font-mono text-slate-200 group-hover:text-white truncate">
@@ -154,7 +154,7 @@ export default function DetailPanel({
       </div>
 
       {/* Tab 切換列 */}
-      <div className="flex items-center gap-1 border-b border-[#30363d] bg-[#161b22] px-3 flex-shrink-0 select-none">
+      <div className="flex items-center gap-1 border-b border-line bg-surface px-3 flex-shrink-0 select-none">
         {TABS.map((tab) => {
           const active = activeTab === tab.key
           const hasPayload = tab.key === 'payload' && Boolean(request.requestBody)
@@ -224,7 +224,7 @@ function HeadersTab({
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex items-center gap-2 px-3 py-2 border-b border-[#30363d] bg-[#161b22]/90 sticky top-0 z-10">
+      <div className="flex items-center gap-2 px-3 py-2 border-b border-line bg-surface/90 sticky top-0 z-10">
         <div className="relative flex-1">
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -232,7 +232,7 @@ function HeadersTab({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter headers…"
-            className="w-full h-7 pl-8 pr-7 text-xs bg-[#0d1117] text-[#e6edf3] placeholder:text-slate-500 border border-[#30363d] rounded-lg focus:outline-none focus:border-sky-400"
+            className="w-full h-7 pl-8 pr-7 text-xs bg-canvas text-fg placeholder:text-slate-500 border border-line rounded-lg focus:outline-none focus:border-sky-400"
           />
           {query && (
             <button
@@ -250,7 +250,7 @@ function HeadersTab({
               'All headers'
             )
           }
-          className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-slate-200 text-xs font-medium border border-[#30363d] flex-shrink-0"
+          className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-control hover:bg-control-hover text-slate-200 text-xs font-medium border border-line flex-shrink-0"
         >
           <Copy className="w-3.5 h-3.5" />
           <span>Copy All</span>
@@ -360,7 +360,7 @@ function PreviewTab({
   return (
     <div className="flex flex-col h-full">
       {/* Preview 工具列 */}
-      <div className="flex items-center gap-2 px-3 py-2 border-b border-[#30363d] bg-[#161b22]/90 sticky top-0 z-10">
+      <div className="flex items-center gap-2 px-3 py-2 border-b border-line bg-surface/90 sticky top-0 z-10">
         <div className="relative flex-1">
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -368,7 +368,7 @@ function PreviewTab({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search JSON keys or values…"
-            className="w-full h-7 pl-8 pr-7 text-xs bg-[#0d1117] text-[#e6edf3] placeholder:text-slate-500 border border-[#30363d] rounded-lg focus:outline-none focus:border-sky-400"
+            className="w-full h-7 pl-8 pr-7 text-xs bg-canvas text-fg placeholder:text-slate-500 border border-line rounded-lg focus:outline-none focus:border-sky-400"
           />
           {search && (
             <button
@@ -382,7 +382,7 @@ function PreviewTab({
 
         <button
           onClick={() => setCommand((c) => ({ mode: 'expand', seq: c.seq + 1 }))}
-          className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-slate-200 text-xs font-medium border border-[#30363d]"
+          className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-control hover:bg-control-hover text-slate-200 text-xs font-medium border border-line"
           title="Expand all nodes"
         >
           <ChevronsUpDown className="w-3.5 h-3.5" />
@@ -391,7 +391,7 @@ function PreviewTab({
 
         <button
           onClick={() => setCommand((c) => ({ mode: 'collapse', seq: c.seq + 1 }))}
-          className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-slate-200 text-xs font-medium border border-[#30363d]"
+          className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-control hover:bg-control-hover text-slate-200 text-xs font-medium border border-line"
           title="Collapse to top level"
         >
           <ChevronsDownUp className="w-3.5 h-3.5" />
@@ -472,7 +472,7 @@ function CodeTab({
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-[#30363d] bg-[#161b22]/90 sticky top-0 z-10 text-xs text-slate-400">
+      <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-line bg-surface/90 sticky top-0 z-10 text-xs text-slate-400">
         <span className="font-mono tabular-nums">
           {formatBytes(content.length)} · {lines.length} lines{isJson ? ' · JSON' : ''}
         </span>
@@ -480,7 +480,7 @@ function CodeTab({
           {isJson && (
             <button
               onClick={() => onCopy(content, `Raw ${label.toLowerCase()}`)}
-              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-[#21262d] hover:bg-[#2b313a] text-slate-200 border border-[#30363d] font-medium"
+              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-control hover:bg-control-hover text-slate-200 border border-line font-medium"
               title="Copy compact raw text"
             >
               <Copy className="w-3.5 h-3.5" />
@@ -502,7 +502,7 @@ function CodeTab({
         {/* 行號欄 */}
         <div
           aria-hidden="true"
-          className="pr-3 mr-3 text-right text-slate-600 select-none border-r border-[#21262d] tabular-nums flex-shrink-0"
+          className="pr-3 mr-3 text-right text-slate-600 select-none border-r border-control tabular-nums flex-shrink-0"
         >
           {lines.map((_, idx) => (
             <div key={idx}>{idx + 1}</div>
@@ -510,7 +510,7 @@ function CodeTab({
         </div>
 
         {/* 語法上色程式碼 */}
-        <pre className="flex-1 m-0 whitespace-pre-wrap break-all text-[#e6edf3] select-text">
+        <pre className="flex-1 m-0 whitespace-pre-wrap break-all text-fg select-text">
           {tokens
             ? tokens.map((tok, i) => (
                 <span key={i} className={TOKEN_COLOR[tok.type]}>
@@ -565,7 +565,7 @@ function NodeActions({
           e.stopPropagation()
           onCopy(formatNodeValue(data), 'Value')
         }}
-        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#21262d] hover:bg-emerald-500/25 text-emerald-300 border border-[#30363d] text-[10px] font-medium leading-none"
+        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-control hover:bg-emerald-500/25 text-emerald-300 border border-line text-[10px] font-medium leading-none"
         title="Copy value"
       >
         <Copy className="w-2.5 h-2.5" />
@@ -577,7 +577,7 @@ function NodeActions({
             e.stopPropagation()
             onCopy(pathStr, 'Path')
           }}
-          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#21262d] hover:bg-sky-500/25 text-sky-300 border border-[#30363d] text-[10px] font-medium leading-none"
+          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-control hover:bg-sky-500/25 text-sky-300 border border-line text-[10px] font-medium leading-none"
           title={`Copy path: ${pathStr}`}
         >
           <Route className="w-2.5 h-2.5" />
@@ -649,7 +649,7 @@ function JsonTree({
     }
 
     return (
-      <div className="group/node hover:bg-[#161b22] rounded px-1.5 -mx-1.5">
+      <div className="group/node hover:bg-surface rounded px-1.5 -mx-1.5">
         {renderKey()}
         {valueNode}
         <NodeActions data={data} path={path} onCopy={onCopy} />
@@ -660,7 +660,7 @@ function JsonTree({
   if (Array.isArray(data)) {
     if (data.length === 0) {
       return (
-        <div className="group/node hover:bg-[#161b22] rounded px-1.5 -mx-1.5">
+        <div className="group/node hover:bg-surface rounded px-1.5 -mx-1.5">
           {renderKey()}
           <span className="text-slate-500">[]</span>
           <NodeActions data={data} path={path} onCopy={onCopy} />
@@ -672,7 +672,7 @@ function JsonTree({
     return (
       <div>
         <div
-          className="group/node hover:bg-[#161b22] rounded px-1.5 -mx-1.5 cursor-pointer select-none inline-flex items-center"
+          className="group/node hover:bg-surface rounded px-1.5 -mx-1.5 cursor-pointer select-none inline-flex items-center"
           onClick={() => setCollapsed(!isCollapsed)}
         >
           {isCollapsed ? (
@@ -685,7 +685,7 @@ function JsonTree({
           <NodeActions data={data} path={path} onCopy={onCopy} />
         </div>
         {!isCollapsed && (
-          <div className="ml-2 pl-3.5 border-l border-[#21262d]">
+          <div className="ml-2 pl-3.5 border-l border-control">
             {shown.map((item, i) => (
               <JsonTree
                 key={i}
@@ -716,7 +716,7 @@ function JsonTree({
     const entries = Object.entries(data as Record<string, unknown>)
     if (entries.length === 0) {
       return (
-        <div className="group/node hover:bg-[#161b22] rounded px-1.5 -mx-1.5">
+        <div className="group/node hover:bg-surface rounded px-1.5 -mx-1.5">
           {renderKey()}
           <span className="text-slate-500">{'{}'}</span>
           <NodeActions data={data} path={path} onCopy={onCopy} />
@@ -728,7 +728,7 @@ function JsonTree({
     return (
       <div>
         <div
-          className="group/node hover:bg-[#161b22] rounded px-1.5 -mx-1.5 cursor-pointer select-none inline-flex items-center"
+          className="group/node hover:bg-surface rounded px-1.5 -mx-1.5 cursor-pointer select-none inline-flex items-center"
           onClick={() => setCollapsed(!isCollapsed)}
         >
           {isCollapsed ? (
@@ -741,7 +741,7 @@ function JsonTree({
           <NodeActions data={data} path={path} onCopy={onCopy} />
         </div>
         {!isCollapsed && (
-          <div className="ml-2 pl-3.5 border-l border-[#21262d]">
+          <div className="ml-2 pl-3.5 border-l border-control">
             {shownEntries.map(([k, v]) => (
               <JsonTree
                 key={k}
@@ -769,7 +769,7 @@ function JsonTree({
   }
 
   return (
-    <div className="group/node hover:bg-[#161b22] rounded px-1.5 -mx-1.5">
+    <div className="group/node hover:bg-surface rounded px-1.5 -mx-1.5">
       {renderKey()}
       <span className="text-slate-200">{String(data)}</span>
       <NodeActions data={data} path={path} onCopy={onCopy} />
@@ -792,8 +792,8 @@ function Section({
   const [open, setOpen] = useState(defaultOpen)
 
   return (
-    <div className="border-b border-[#21262d]">
-      <div className="flex items-center justify-between pr-3 hover:bg-[#161b22] transition-colors">
+    <div className="border-b border-control">
+      <div className="flex items-center justify-between pr-3 hover:bg-surface transition-colors">
         <button
           className="flex-1 flex items-center gap-1.5 px-3 py-2.5 text-left"
           onClick={() => setOpen(!open)}
@@ -803,12 +803,12 @@ function Section({
           ) : (
             <ChevronRight className="w-4 h-4 text-slate-400" />
           )}
-          <span className="font-semibold text-[#e6edf3]">{title}</span>
+          <span className="font-semibold text-fg">{title}</span>
         </button>
         {onCopySection && (
           <button
             onClick={onCopySection}
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#21262d] hover:bg-[#2b313a] text-slate-300 border border-[#30363d] text-[11px]"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-control hover:bg-control-hover text-slate-300 border border-line text-[11px]"
             title={`Copy ${title}`}
           >
             <Copy className="w-3 h-3" />
@@ -833,16 +833,16 @@ function InfoRow({
   onCopy: (text: string, label: string) => void
 }) {
   return (
-    <div className="group/row flex items-start py-1 px-2 -mx-2 gap-2 leading-5 rounded hover:bg-[#161b22]">
+    <div className="group/row flex items-start py-1 px-2 -mx-2 gap-2 leading-5 rounded hover:bg-surface">
       <span className="text-slate-400 font-medium flex-shrink-0">
         <HighlightText text={label} highlight={highlight} />:
       </span>
-      <span className="text-[#e6edf3] font-mono break-all min-w-0 flex-1 select-text">
+      <span className="text-fg font-mono break-all min-w-0 flex-1 select-text">
         <HighlightText text={value} highlight={highlight} />
       </span>
       <button
         onClick={() => onCopy(value, label)}
-        className="opacity-0 group-hover/row:opacity-100 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#21262d] hover:bg-sky-500/25 text-sky-300 border border-[#30363d] text-[10px] flex-shrink-0 transition-opacity"
+        className="opacity-0 group-hover/row:opacity-100 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-control hover:bg-sky-500/25 text-sky-300 border border-line text-[10px] flex-shrink-0 transition-opacity"
         title={`Copy ${label}`}
       >
         <Copy className="w-2.5 h-2.5" />

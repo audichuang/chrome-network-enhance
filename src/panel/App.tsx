@@ -5,6 +5,7 @@ import { FilterState, LayoutMode, NetworkRequest, SortField } from '../types'
 import { useNetworkRequests } from './hooks/useNetworkRequests'
 import { useSelection } from './hooks/useSelection'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
+import { useColorScheme } from './hooks/useColorScheme'
 import {
   copyToClipboard,
   formatResponsesAsJson,
@@ -23,6 +24,7 @@ import ContextMenu from './components/ContextMenu'
 const NARROW_BREAKPOINT_PX = 760
 
 function App() {
+  const colorScheme = useColorScheme()
   const { selectedIds, handleSelect, clearSelection, selectAll } = useSelection()
   const [filter, setFilter] = useState<FilterState>({
     search: '',
@@ -315,7 +317,7 @@ function App() {
   return (
     <div
       ref={rootRef}
-      className="flex flex-col h-full bg-[#0d1117] text-[#e6edf3]"
+      className="flex flex-col h-full bg-canvas text-fg"
       onClick={closeContextMenu}
     >
       <FilterBar
@@ -368,8 +370,8 @@ function App() {
               <Separator
                 className={
                   effectiveOrientation === 'horizontal'
-                    ? 'w-1 bg-[#21262d] hover:bg-sky-400/80 data-[separator=active]:bg-sky-400 transition-colors cursor-col-resize'
-                    : 'h-1 bg-[#21262d] hover:bg-sky-400/80 data-[separator=active]:bg-sky-400 transition-colors cursor-row-resize'
+                    ? 'w-1 bg-control hover:bg-sky-400/80 data-[separator=active]:bg-sky-400 transition-colors cursor-col-resize'
+                    : 'h-1 bg-control hover:bg-sky-400/80 data-[separator=active]:bg-sky-400 transition-colors cursor-row-resize'
                 }
               />
               <Panel
@@ -410,14 +412,14 @@ function App() {
       )}
 
       <Toaster
-        theme="dark"
+        theme={colorScheme}
         position="bottom-right"
         duration={2400}
         toastOptions={{
           style: {
-            background: '#1c2128',
-            border: '1px solid #30363d',
-            color: '#e6edf3',
+            background: 'var(--color-raised)',
+            border: '1px solid var(--color-line)',
+            color: 'var(--color-fg)',
             fontSize: '13px',
           },
         }}

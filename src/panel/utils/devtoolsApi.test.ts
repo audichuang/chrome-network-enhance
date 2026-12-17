@@ -4,6 +4,7 @@ import {
   isGeckoBrowser,
   readResponseContent,
   inferResourceType,
+  resolveColorScheme,
   DevToolsNamespace,
 } from './devtoolsApi'
 
@@ -167,5 +168,19 @@ describe('inferResourceType', () => {
     expect(inferResourceType({ request: { url: 'https://cdn.example.com/app.mjs?v=1' } })).toBe('script')
     expect(inferResourceType({ request: { url: 'https://cdn.example.com/logo.webp' } })).toBe('image')
     expect(inferResourceType({ request: { url: 'https://cdn.example.com/unknown' } })).toBe('other')
+  })
+})
+
+describe('resolveColorScheme', () => {
+  it('依 DevTools themeName 決定（Chrome default / Firefox light 皆為淺色）', () => {
+    expect(resolveColorScheme('dark', false)).toBe('dark')
+    expect(resolveColorScheme('default', true)).toBe('light')
+    expect(resolveColorScheme('light', true)).toBe('light')
+  })
+
+  it('無 themeName 或未知值時退回系統偏好', () => {
+    expect(resolveColorScheme(undefined, true)).toBe('dark')
+    expect(resolveColorScheme(undefined, false)).toBe('light')
+    expect(resolveColorScheme('high-contrast', true)).toBe('dark')
   })
 })

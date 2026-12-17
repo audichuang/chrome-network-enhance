@@ -27,5 +27,5 @@
 - **發版同步**：升版前須同步 `package.json` 與 `manifest.json` 的 `version`；推送 `v*` tag 即觸發 `.github/workflows/release.yml` 產出 Chrome `.zip` 與 Firefox/Zen `.xpi`。
 - **依賴升級**：更新 `pnpm-lock.yaml` 後須通過 `pnpm install --frozen-lockfile --config.minimum-release-age=1440`（`pnpm 12` 24 小時供應鏈檢查，CI 會強制阻擋）。
 - **圖示格式**：更換 `icons/*.png` 時須確認實際為 PNG 編碼（曾因誤放改名 JPEG 導致擴充載入異常）。
-- **慣例**：UI 文案維持英文、原始碼註解用繁體中文；UI 沿用高對比深色石板 DevTools 色系（`#0d1117` / `#161b22` / `#30363d` / `sky-500`）。
+- **慣例**：UI 文案維持英文、原始碼註解用繁體中文；UI 色彩一律用 `src/panel/index.css` `@theme` 的語意色（`bg-canvas` / `bg-surface` / `border-line` / `text-fg`…），不可再寫 `bg-[#hex]`，否則淺色主題不會切換；淺色主題靠 `:root[data-theme="light"]` 反轉 Tailwind 色階並把 `white` 改為深色字，新增 Tailwind 色系時須一併補進反轉清單。
 - **完成定義**：改動行為或建置設定後，交付前須通過 `pnpm typecheck`、`pnpm test`、`pnpm build`（確認 `dist/` 與 `dist-firefox/` 皆產出）；改動 UI 版面時，以 `pnpm exec vite` 開啟 `/src/panel/index.html`（根目錄無 `index.html`）實測寬版（`>= 760px` 左右）與窄版（`~520px` 上下）無水平溢出；純文字或註解調整免跑全套建置。

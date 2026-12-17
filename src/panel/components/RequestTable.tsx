@@ -86,16 +86,16 @@ export default function RequestTable({
   }, [focusedId, virtualizer])
 
   return (
-    <div className="flex flex-col h-full min-w-0 bg-[#0d1117]">
+    <div className="flex flex-col h-full min-w-0 bg-canvas">
       {/* 表頭：全選 + 一鍵排序 */}
-      <div className="flex items-center justify-between h-8 px-2.5 text-xs bg-[#161b22] border-b border-[#30363d] flex-shrink-0 text-slate-400 font-medium select-none">
+      <div className="flex items-center justify-between h-8 px-2.5 text-xs bg-surface border-b border-line flex-shrink-0 text-slate-400 font-medium select-none">
         <div className="flex items-center gap-2">
           <input
             ref={selectAllRef}
             type="checkbox"
             checked={allSelected}
             onChange={onSelectAll}
-            className="w-3.5 h-3.5 rounded border-[#484f58] accent-sky-500 cursor-pointer"
+            className="w-3.5 h-3.5 rounded border-line-strong accent-sky-500 cursor-pointer"
             aria-label="Select all visible requests"
           />
           <span>Requests</span>
@@ -116,7 +116,7 @@ export default function RequestTable({
                 className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded transition-colors ${
                   active
                     ? 'bg-sky-500/20 text-sky-300 font-semibold'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-[#21262d]'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-control'
                 }`}
                 title={active ? 'Reset to capture order' : `Sort by ${item.label} descending`}
               >
@@ -150,12 +150,12 @@ export default function RequestTable({
                   height: `${ROW_HEIGHT}px`,
                 }}
                 className={[
-                  'group flex items-center gap-2.5 px-2.5 cursor-pointer border-b border-[#21262d] transition-colors',
+                  'group flex items-center gap-2.5 px-2.5 cursor-pointer border-b border-control transition-colors',
                   isSelected
                     ? 'bg-sky-500/18 hover:bg-sky-500/24'
                     : isActiveDetail
-                      ? 'bg-[#1c2330] border-l-2 border-l-sky-400'
-                      : 'hover:bg-[#161b22]',
+                      ? 'bg-raised-2 border-l-2 border-l-sky-400'
+                      : 'hover:bg-surface',
                   isFocused ? 'outline outline-1 outline-offset-[-1px] outline-sky-400/75' : '',
                 ].join(' ')}
                 onClick={(e) => {
@@ -184,7 +184,7 @@ export default function RequestTable({
                       metaKey: e.metaKey,
                     })
                   }}
-                  className="w-3.5 h-3.5 rounded border-[#484f58] accent-sky-500 cursor-pointer flex-shrink-0"
+                  className="w-3.5 h-3.5 rounded border-line-strong accent-sky-500 cursor-pointer flex-shrink-0"
                   aria-label={`Select ${req.method} ${req.url}`}
                 />
 
@@ -197,7 +197,7 @@ export default function RequestTable({
                     >
                       {req.method}
                     </span>
-                    <span className="truncate text-[13px] font-semibold text-[#e6edf3]">
+                    <span className="truncate text-[13px] font-semibold text-fg">
                       <HighlightText text={extractName(req.url)} highlight={searchTerm} />
                     </span>
                     <span
@@ -223,7 +223,7 @@ export default function RequestTable({
                             e.stopPropagation()
                             onQuickCopyCurl(req)
                           }}
-                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#21262d] hover:bg-sky-500/25 text-sky-300 border border-[#30363d] text-[10px] font-medium"
+                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-control hover:bg-sky-500/25 text-sky-300 border border-line text-[10px] font-medium"
                           title="Copy cURL"
                         >
                           <Terminal className="w-2.5 h-2.5" />
@@ -234,7 +234,7 @@ export default function RequestTable({
                             e.stopPropagation()
                             onQuickCopyResponse(req)
                           }}
-                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#21262d] hover:bg-emerald-500/25 text-emerald-300 border border-[#30363d] text-[10px] font-medium"
+                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-control hover:bg-emerald-500/25 text-emerald-300 border border-line text-[10px] font-medium"
                           title="Copy Response"
                         >
                           <Braces className="w-2.5 h-2.5" />
@@ -252,12 +252,12 @@ export default function RequestTable({
         {requests.length === 0 && (
           <div className="flex flex-col items-center justify-center gap-2.5 h-56 px-6 text-center text-slate-400 text-xs">
             <Radio className="w-7 h-7 text-slate-600" />
-            <div className="text-sm text-[#e6edf3] font-semibold">No requests captured yet</div>
+            <div className="text-sm text-fg font-semibold">No requests captured yet</div>
             <div className="text-slate-400 max-w-sm leading-5">
               Navigate or trigger API calls to capture requests. Select one or multiple rows to copy cURL + Response in one click.
             </div>
             {isGecko && (
-              <div className="text-slate-300 text-xs mt-1 px-3 py-1.5 rounded-lg bg-[#161b22] border border-[#30363d]">
+              <div className="text-slate-300 text-xs mt-1 px-3 py-1.5 rounded-lg bg-surface border border-line">
                 Firefox / Zen tip: open the built-in Network tab once if capture hasn&apos;t started yet.
               </div>
             )}
