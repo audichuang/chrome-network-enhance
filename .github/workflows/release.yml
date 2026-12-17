@@ -52,11 +52,22 @@ jobs:
           FIREFOX_XPI="reqbox-firefox-zen-${TAG}.xpi"
 
           (cd dist && zip -r "../${CHROME_ZIP}" .)
-          (cd dist-firefox && zip -r "../${FIREFOX_XPI}" .)
 
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "chrome_zip=${CHROME_ZIP}" >> "$GITHUB_OUTPUT"
           echo "firefox_xpi=${FIREFOX_XPI}" >> "$GITHUB_OUTPUT"
+
+      # 經 AMO unlisted 通道簽章（不上架商店）；未簽章的 .xpi Firefox/Zen 正式版拒裝。
+      # AMO 不接受同一 version 重複上傳，重跑同一個 tag 會在這步失敗。
+      - name: Sign Firefox/Zen add-on (AMO unlisted)
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          pnpm dlx web-ext sign --source-dir dist-firefox --artifacts-dir web-ext-artifacts --channel unlisted
+          SIGNED=$(ls web-ext-artifacts/*.xpi)
+          test "$(echo "$SIGNED" | wc -l)" -eq 1
+          mv "$SIGNED" "${{ steps.pkg.outputs.firefox_xpi }}"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -74,11 +85,9 @@ jobs:
             4. 開啟開發者工具 (F12)，切到 **ReqBox** 分頁。
 
             ### Zen Browser / Firefox（Gecko）
-            - **暫用載入（免簽章，重開瀏覽器後會移除）**：
-              1. 下載 `${{ steps.pkg.outputs.firefox_xpi }}`。
-              2. 開啟 `about:debugging` → 點選左側「此 Firefox」→「載入暫用附加元件」，選擇下載的 `.xpi` 檔。
-              3. 開啟開發者工具 (F12)，切到 **ReqBox** 分頁（若尚未捕捉到請求，先切過一次原生「網路」分頁即可）。
-            - **永久安裝**：將 `.xpi` 上傳至 [Mozilla Developer Hub (AMO)](https://addons.mozilla.org/developers/) 走免費 Self-distribution 自動簽章後，拖進 Zen / Firefox 即可永久使用。
+            1. 下載 `${{ steps.pkg.outputs.firefox_xpi }}`（已經 Mozilla 簽章）。
+            2. 拖進 Zen / Firefox 視窗，或從 `about:addons` → 齒輪 →「從檔案安裝附加元件」，即可永久安裝。
+            3. 開啟開發者工具 (F12)，切到 **ReqBox** 分頁（若尚未捕捉到請求，先切過一次原生「網路」分頁即可）。
           files: |
             ${{ steps.pkg.outputs.chrome_zip }}
             ${{ steps.pkg.outputs.firefox_xpi }}

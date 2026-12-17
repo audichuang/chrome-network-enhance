@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ReqBox",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "Inspect, batch-copy (cURL + Response), and export network requests in Chrome, Firefox, and Zen Browser DevTools",
   "icons": {
     "16": "icons/icon16.png",

@@ -1,6 +1,6 @@
 {
   "name": "reqbox",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "ReqBox — DevTools extension for inspecting, batch-copying, and exporting network requests in Chrome, Firefox, and Zen Browser",
   "type": "module",
   "packageManager": "pnpm@12.29.0",

@@ -10,8 +10,10 @@ const __dirname = dirname(__filename)
 
 const FIREFOX_GECKO_SETTINGS = {
   gecko: {
-    id: 'network-enhance@audichuang.github.io',
-    strict_min_version: '128.0',
+    id: 'reqbox@audichuang.github.io',
+    strict_min_version: '140.0',
+    // AMO 自 2025-11 起要求新擴充宣告資料蒐集權限；本擴充不蒐集任何資料
+    data_collection_permissions: { required: ['none'] },
   },
 }
 

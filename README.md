@@ -29,12 +29,9 @@ Download the pre-built packages directly from the [Releases](../../releases) pag
 
 ### Zen Browser / Firefox (Gecko)
 
-- **Temporary install (no signing required; removed on browser restart)**:
-  1. Download `reqbox-firefox-zen-vX.Y.Z.xpi`.
-  2. Open `about:debugging` → click **This Firefox** → **Load Temporary Add-on…** and select the `.xpi` file.
-  3. Open DevTools (`F12`) and switch to the **ReqBox** tab. *(If requests don't appear immediately, open the built-in Network tab once to activate capture.)*
-- **Permanent install**:
-  Zen Browser inherits Firefox's signature enforcement. Submit the `.xpi` to [Mozilla Developer Hub (AMO)](https://addons.mozilla.org/developers/) using free **Self-distribution** (unlisted) to receive a signed `.xpi`, then drag it into Zen / Firefox.
+1. Download `reqbox-firefox-zen-vX.Y.Z.xpi` from Releases (signed by Mozilla via AMO self-distribution).
+2. Drag it into a Zen / Firefox window, or go to `about:addons` → gear icon → **Install Add-on From File…**. It stays installed permanently.
+3. Open DevTools (`F12`) and switch to the **ReqBox** tab. *(If requests don't appear immediately, open the built-in Network tab once to activate capture.)*
 
 ## Build from Source
 
